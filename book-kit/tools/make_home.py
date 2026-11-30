@@ -55,8 +55,16 @@ ONE_OFFS = [
      ['Put it on the board at the start of a practical lesson and leave it running.',
       'It is a page for the board, not for students, so there is no student link.',
       'It needs the internet for its fonts; without it the page still works in a plain font.']),
+    ('page:christmas-cards', 'Christmas linkage cards', 'Year 10 · mechanical devices', 'One or two lessons',
+     'Students build a moving Christmas card: a bell crank that makes a star rise, or a push/pull linkage that makes two reindeer nod. The page is animated step-by-step instructions to follow on an iPad or the board.',
+     ['Print the template PDFs at 100% on thin card (160 to 200 gsm). Each card also needs a folded A4 outer card.',
+      'Rising star needs 3 split pins. Nodding reindeer needs 5.',
+      'Students tap Next to see each step animate, or you can run “Play all” on the board.',
+      'The second PDF has five simpler mechanisms: box fold, V-fold, slider, lever and wheel.']),
 ]
-WB.update({o[0]: (o[0], o[1], 'one-off', o[2]) for o in ONE_OFFS if not o[0].startswith('board:')})
+# files to offer for download beside a 'page:' one-off (they live in the page's own folder)
+PAGE_FILES = {'christmas-cards': [('Christmas-card-linkages.pdf', 'Templates: bell crank and push/pull (PDF)'), ('Christmas-card-mechanisms.pdf', 'Templates: five simpler mechanisms (PDF)')]}
+WB.update({o[0]: (o[0], o[1], 'one-off', o[2]) for o in ONE_OFFS if ':' not in o[0]})
 NEA_GCSE = [('a', 'Identifying & investigating design possibilities'), ('b', 'Producing a design brief & specification'), ('c', 'Generating design ideas'), ('d', 'Developing design ideas'), ('e', 'Realising design ideas'), ('f', 'Analysing & evaluating')]
 NEA_ALEVEL = [(1, 'Identification & investigation of a design possibility'), (2, 'Investigation of needs & research'), (3, 'Specification'), (4, 'Design ideas'), (5, 'Development of design ideas'), (6, 'Final design solution'), (7, 'Review of development & final design'), (8, 'Communication of design ideas'), (9, 'Tools & equipment'), (10, 'Quality & accuracy'), (11, 'Testing & evaluation')]
 STAGES = [('ks3', 'Key Stage 3', 'Years 7 to 9'), ('ks4', 'Key Stage 4', 'GCSE · AQA Design & Technology 8552'), ('ks5', 'Key Stage 5', 'A level · Edexcel Design & Technology (Product Design)'), ('tools', 'Tools', 'Small apps that run on your iPad. Nothing is uploaded.')]
@@ -158,6 +166,14 @@ def main():
         how = '<p style="margin:14px 0 4px"><b>How it runs</b></p><ul style="margin:0;padding-left:22px">' + ''.join('<li>%s</li>' % E(n) for n in notes) + '</ul></section>'
         if f.startswith('board:'):   # a page for the board, kept in teacher/dt/one-off/<name>/
             oo.append(head + '<div class="spec"><a class="row" href="%s/"><span class="code">Board</span><span class="t"><b>Open the board page</b><small>Opens full screen for the projector</small></span></a></div>' % E(f[6:]) + how)
+            continue
+        if f.startswith('page:'):    # a plain page at the top of the site, with files to print
+            n = f[5:]; url = 'https://dt.bsphosted.fr/%s/' % n
+            rows = '<a class="row" href="../../../%s/"><span class="code">Page</span><span class="t"><b>Open the animated instructions</b><small>For iPads or the board</small></span></a>' % E(n)
+            rows += ''.join('<a class="row" href="../../../%s/%s"><span class="code">PDF</span><span class="t"><b>%s</b><small>Print at 100%% on thin card</small></span></a>' % (E(n), E(fn), E(lab)) for fn, lab in PAGE_FILES.get(n, []))
+            oo.append(head + '<div class="spec">%s</div>' % rows
+                      + '<p style="margin:14px 0 4px"><b>Link for students</b></p><p style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0"><code style="background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:8px;padding:8px 10px;font-size:15px;word-break:break-all">%s</code>'
+                        '<button type="button" data-copy="%s" style="font:600 14px inherit;border:0;border-radius:8px;padding:9px 14px;background:#1e5c3a;color:#fff;cursor:pointer">Copy link</button></p>' % (E(url), E(url)) + how)
             continue
         url = 'https://dt.bsphosted.fr/%s/ipad/' % f
         oo.append(head + '<div class="wbs">%s</div>' % wb_card(f, '../../../', 'Open the student page')

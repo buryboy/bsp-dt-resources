@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="robots" content="noindex">
+<title>Bridge lab</title>
+<style>
+:root{--bg:#eef1ec;--ink:#1f2a24;--soft:#5d6862;--green:#1e5c3a;--blue:#2456a6;--red:#c0392b;--amber:#d98a1a;--line:rgba(31,42,36,.18)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.35 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;-webkit-user-select:none;user-select:none}
+header{background:var(--green);color:#fff;padding:8px 14px;display:flex;gap:12px;align-items:center}header h1{font-size:18px;margin:0;flex:1}header a{color:#fff;opacity:.8;font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;padding:10px;min-height:0}
+.left{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tool{font:600 14px inherit;border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;cursor:pointer;color:var(--ink);display:flex;gap:7px;align-items:center}
+.tool i{width:26px;height:0;border-top:5px solid;border-radius:3px;display:inline-block}.tool small{color:var(--soft);font-weight:500}
+.tool.on{border-color:var(--green);box-shadow:0 0 0 3px rgba(30,92,58,.18)}.tool.act{background:#e7ebe5}
+.stage{position:relative;background:#fff;border-radius:14px;overflow:hidden;min-height:0;touch-action:none}.stage svg{width:100%;height:100%;display:block}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#1f2a24;color:#fff;padding:8px 14px;border-radius:10px;font-weight:600;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}.toast.show{opacity:1}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.card{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 5px rgba(0,0,0,.06)}.card h2{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0 0 5px}
+.card p{margin:3px 0;font-size:14.5px}.muted{color:var(--soft);font-size:13.5px!important}
+.meter{height:12px;background:#e6eae4;border-radius:6px;overflow:hidden;margin:5px 0 3px}.meter b{display:block;height:100%;background:var(--green);border-radius:6px}.meter.over b{background:var(--red)}
+.row{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;margin-top:4px}.seg button{flex:1;font:600 14px inherit;border:2px solid var(--line);background:#fff;border-radius:9px;padding:7px 4px;cursor:pointer;color:var(--ink)}.seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.go{font:800 20px inherit;border:0;border-radius:12px;padding:14px;background:var(--green);color:#fff;cursor:pointer;width:100%}
+.big{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.res{flex:1;min-height:0;overflow:hidden}
+.key{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;margin-top:4px}.key span{display:flex;gap:5px;align-items:center}.key i{width:18px;height:5px;border-radius:3px;display:inline-block}
+.tip{border-left:5px solid var(--amber);padding-left:9px;margin-top:6px!important}
+@media (max-aspect-ratio:1/1){.wrap{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.side{display:grid;grid-template-columns:1fr 1fr}.res{grid-column:1/3}}
+</style></head><body>
+<header><h1>Bridge lab: design it, load it, improve it</h1><a href="../">Test bench</a></header>
+<div class="wrap">
+ <div class="left">
+  <div class="tools" id="tools"></div>
+  <div class="stage" id="stage"><svg id="svg" viewBox="-130 -430 1110 600" preserveAspectRatio="xMidYMid meet"></svg><div class="toast" id="toast"></div></div>
+ </div>
+ <div class="side">
+  <div class="card"><h2>Budget</h2><div class="meter" id="meter"><b></b></div><div class="row"><span id="spent"></span><span id="left"></span></div><p class="muted" id="bill"></p></div>
+  <div class="card"><h2>Where do the weights go?</h2><div class="seg" id="mode"><button type="button" data-m="mid" class="on">In the middle</button><button type="button" data-m="spread">Spread along</button></div><button class="go" id="go" type="button" style="margin-top:8px">Test my bridge</button></div>
+  <div class="card res" id="res"></div>
+ </div>
+</div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s), SPAN = 75, BUDGET = 6, STEP = 2.5, KEY = 'bridge-lab-v1';
+// what each material is like: colour, longest piece (cm), price, pull strength (N), squash strength as a function of length (N)
+const MAT = {
+ straw: { n: 'Paper straw', c: '#e0a030', max: 20, w: 7, cost: () => .2, price: '20c each', ten: 50, com: (L) => Math.min(45, 5000 / (L * L)), EA: 1000, say: 'straw' },
+ double: { n: 'Double straw', c: '#b7791f', max: 20, w: 11, cost: () => .4, price: '40c each', ten: 100, com: (L) => Math.min(90, 11000 / (L * L)), EA: 2000, say: 'double straw' },
+ wire: { n: 'Wire', c: '#5b6470', max: 80, w: 3, cost: (L) => Math.max(.05, Math.ceil(L / 10) * .05), price: '5c per 10 cm', ten: 80, com: () => 0, EA: 1500, say: 'wire' },
+ card: { n: 'Card deck', c: '#8a6d4b', max: 25, w: 9, cost: (L) => Math.ceil(L / 10) * .1, price: '10c per 10 cm', ten: 35, com: (L) => Math.min(20, 1800 / (L * L)), EA: 600, say: 'card' } };
+const JOINT = .05;
+let S = { m: [], mode: 'mid' }, tool = 'straw', hist = [], result = null;
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.m) S = v; } catch (e) { /* start fresh */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep going without saving */ } };
+const len = (m) => Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]), key = (p) => p[0] + ',' + p[1], money = (v) => '€' + v.toFixed(2);
+const X = (x) => x * 10, Y = (y) => -y * 10;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2600); }
+
+/* ---------- tools ---------- */
+function drawTools() { $('#tools').innerHTML = Object.keys(MAT).map((k) => `<button type="button" class="tool${tool === k ? ' on' : ''}" data-t="${k}"><i style="border-color:${MAT[k].c}"></i>${MAT[k].n}<small>${MAT[k].price}</small></button>`).join('')
+ + `<button type="button" class="tool${tool === 'rub' ? ' on' : ''}" data-t="rub">Rubber</button><button type="button" class="tool act" data-a="undo">Undo</button><button type="button" class="tool act" data-a="clear">Clear</button><button type="button" class="tool act" data-a="ex1">Example: just a deck</button><button type="button" class="tool act" data-a="ex2">Example: triangles</button>`; }
+$('#tools').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.t) { tool = b.dataset.t; drawTools(); return; }
+ const a = b.dataset.a; if (a === 'undo') { if (hist.length) S.m = hist.pop(); } else { hist.push(S.m.slice()); if (a === 'clear') S.m = []; if (a === 'ex1') S.m = example(false); if (a === 'ex2') S.m = example(true); } result = null; save(); draw(); };
+function example(tri) { const m = []; for (let x = 0; x < 75; x += 15) m.push({ a: [x, 0], b: [x + 15, 0], t: 'card' }); if (!tri) return m;
+ for (let x = 0; x < 75; x += 15) { m.push({ a: [x, 0], b: [x + 7.5, 12.5], t: 'straw' }, { a: [x + 7.5, 12.5], b: [x + 15, 0], t: 'straw' }); if (x) m.push({ a: [x - 7.5, 12.5], b: [x + 7.5, 12.5], t: 'straw' }); } return m; }
+
+/* ---------- the sums: forces in every piece (a pin-jointed frame) ---------- */
+function analyse() {
+ const M = S.m, nodes = [], idx = {}; const id = (p) => { const k = key(p); if (idx[k] == null) { idx[k] = nodes.length; nodes.push(p); } return idx[k]; };
+ const mem = M.map((m, i) => ({ i, a: id(m.a), b: id(m.b), L: len(m), t: m.t, on: true }));
+ if (!M.length) return { err: 'Draw a bridge first. Pick a material, then drag from one dot to another.' };
+ // the roadway must be card all the way across at bank level
+ const iv = M.filter((m) => m.t === 'card' && m.a[1] === 0 && m.b[1] === 0).map((m) => [Math.min(m.a[0], m.b[0]), Math.max(m.a[0], m.b[0])]).sort((p, q) => p[0] - q[0]); let reach = 0, gap = iv.length === 0 || iv[0][0] > 0;
+ iv.forEach((v) => { if (v[0] > reach + 1e-6) gap = true; reach = Math.max(reach, v[1]); }); if (gap || reach < SPAN) return { err: 'The weights need a card roadway all the way across, level with the banks. Your deck has a gap.' };
+ const onL = nodes.map((p, i) => (p[1] === 0 && p[0] <= 0 ? i : -1)).filter((i) => i >= 0), onR = nodes.map((p, i) => (p[1] === 0 && p[0] >= SPAN ? i : -1)).filter((i) => i >= 0);
+ // the ends rest on the edges of the banks: the left edge cannot slide, the right edge can. Joints further back on a bank are taped down, so they are held both ways.
+ const fix = {}; onL.concat(onR).forEach((i) => { fix[2 * i + 1] = 1; if (nodes[i][0] < 0 || nodes[i][0] > SPAN) fix[2 * i] = 1; }); const pinX = onL.sort((p, q) => nodes[q][0] - nodes[p][0])[0]; fix[2 * pinX] = 1;
+ // where the weights sit
+ const deck = nodes.map((p, i) => (p[1] === 0 && p[0] > 0 && p[0] < SPAN && M.some((m) => m.t === 'card' && (key(m.a) === key(p) || key(m.b) === key(p))) ? i : -1)).filter((i) => i >= 0);
+ let loadN = deck; if (S.mode === 'mid') { const d = Math.min(...deck.map((i) => Math.abs(nodes[i][0] - SPAN / 2))); loadN = deck.filter((i) => Math.abs(Math.abs(nodes[i][0] - SPAN / 2) - d) < 1e-6); }
+ const n = nodes.length * 2, F = new Float64Array(n); loadN.forEach((i) => { F[2 * i + 1] = -1 / loadN.length; });
+ let u = null, slack = [];
+ for (let pass = 0; pass < 12; pass++) { const K = Array.from({ length: n }, () => new Float64Array(n)); let kmax = 0;
+  mem.forEach((e) => { if (!e.on) return; const A = nodes[e.a], B = nodes[e.b], c = (B[0] - A[0]) / e.L, s = (B[1] - A[1]) / e.L, k = MAT[e.t].EA / e.L, d = [2 * e.a, 2 * e.a + 1, 2 * e.b, 2 * e.b + 1], v = [-c, -s, c, s]; kmax = Math.max(kmax, k);
+   for (let p = 0; p < 4; p++) for (let q = 0; q < 4; q++) K[d[p]][d[q]] += k * v[p] * v[q]; });
+  const free = []; for (let i = 0; i < n; i++) if (!fix[i]) free.push(i); const m = free.length, A = free.map((i) => { const r = new Float64Array(m + 1); free.forEach((j, q) => { r[q] = K[i][j]; }); r[m] = F[i]; return r; });
+  for (let i = 0; i < m; i++) A[i][i] += kmax * 1e-7;
+  for (let c = 0; c < m; c++) { let p = c; for (let r = c + 1; r < m; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; const d = A[c][c] || 1e-12; for (let r = c + 1; r < m; r++) { const f = A[r][c] / d; if (f) for (let q = c; q <= m; q++) A[r][q] -= f * A[c][q]; } }
+  const x = new Float64Array(m); for (let r = m - 1; r >= 0; r--) { let s = A[r][m]; for (let q = r + 1; q < m; q++) s -= A[r][q] * x[q]; x[r] = s / (A[r][r] || 1e-12); }
+  u = new Float64Array(n); free.forEach((i, q) => { u[i] = x[q]; });
+  let changed = false; mem.forEach((e) => { if (!e.on) return; const A2 = nodes[e.a], B = nodes[e.b], c = (B[0] - A2[0]) / e.L, s = (B[1] - A2[1]) / e.L; e.f = MAT[e.t].EA / e.L * ((u[2 * e.b] - u[2 * e.a]) * c + (u[2 * e.b + 1] - u[2 * e.a + 1]) * s); if (e.t === 'wire' && e.f < -1e-9) { e.on = false; e.f = 0; changed = true; } });
+  if (!changed) break; }
+ slack = mem.filter((e) => !e.on).map((e) => e.i);
+ let big = 0; for (let i = 0; i < n; i++) big = Math.max(big, Math.abs(u[i]));
+ if (big > 5) { const wob = []; nodes.forEach((p, i) => { if (Math.hypot(u[2 * i], u[2 * i + 1]) > big * .3) wob.push(p); }); return { wobbly: wob, slack, nodes }; }
+ let lam = Infinity, first = null; mem.forEach((e) => { if (!e.on || Math.abs(e.f) < 1e-7) { e.r = 0; return; } const cap = e.f > 0 ? MAT[e.t].ten : MAT[e.t].com(e.L); e.cap = cap; const l = cap / Math.abs(e.f); if (l < lam) { lam = l; first = e; } });
+ mem.forEach((e) => { e.r = e.on && e.cap ? Math.min(1, Math.abs(e.f) * lam / e.cap) : 0; });
+ const grams = isFinite(lam) ? Math.floor(lam / 9.81 * 1000 / 50) * 50 : 10000;
+ return { mem, first, grams: Math.min(10000, grams), newtons: lam, slack, loadAt: loadN.map((i) => nodes[i]), nodes };
+}
+
+/* ---------- drawing ---------- */
+function cost() { const js = {}; let c = 0; S.m.forEach((m) => { c += MAT[m.t].cost(len(m)); js[key(m.a)] = js[key(m.b)] = 1; }); const j = Object.keys(js).length; return { total: c + j * JOINT, joints: j }; }
+let drag = null, anim = 0;
+function draw(shown) { const o = [];
+ o.push(`<rect x="-130" y="0" width="${130}" height="170" fill="#b9c2b4"/><rect x="${X(SPAN)}" y="0" width="230" height="170" fill="#b9c2b4"/><rect x="0" y="120" width="${X(SPAN)}" height="50" fill="#bfe0f2"/><path d="M0 120q30 -12 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t30 0" fill="none" stroke="#7fb8d8" stroke-width="3"/>`);
+ o.push(`<text x="${X(SPAN / 2)}" y="158" text-anchor="middle" font-size="22" font-weight="700" fill="#4c7d99">75 cm gap</text><text x="-65" y="60" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6862">bank</text><text x="${X(SPAN) + 65}" y="60" text-anchor="middle" font-size="22" font-weight="700" fill="#5d6862">bank</text>`);
+ for (let x = -10; x <= 85; x += STEP) for (let y = -10; y <= 40; y += STEP) { if (y < 0 && (x <= 0 || x >= SPAN)) continue; const main = x % 5 === 0 && y % 5 === 0; o.push(`<circle cx="${X(x)}" cy="${Y(y)}" r="${main ? 3.2 : 1.6}" fill="${y === 0 ? '#1e5c3a' : '#b8c0ba'}"/>`); }
+ const R = result && !result.err && !result.wobbly ? result : null, k = shown == null ? 1 : shown;
+ S.m.forEach((m, i) => { const M = MAT[m.t]; let col = M.c, w = M.w, extra = '';
+  if (R) { const e = R.mem[i]; if (!e.on) { col = '#b8c0ba'; extra = ' stroke-dasharray="8 7"'; } else if (e.r * k < .04) col = '#b8c0ba'; else { col = e.f > 0 ? '#2456a6' : '#c0392b'; w = M.w + 7 * e.r * k; } }
+  o.push(`<line x1="${X(m.a[0])}" y1="${Y(m.a[1])}" x2="${X(m.b[0])}" y2="${Y(m.b[1])}" stroke="${col}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"${extra}/>`);
+  if (R && R.first && R.first.i === i && k >= 1) { const mx = X((m.a[0] + m.b[0]) / 2), my = Y((m.a[1] + m.b[1]) / 2); o.push(`<circle cx="${mx}" cy="${my}" r="17" fill="#fff" stroke="#1f2a24" stroke-width="4"/><path d="M${mx - 8} ${my - 8}L${mx + 8} ${my + 8}M${mx + 8} ${my - 8}L${mx - 8} ${my + 8}" stroke="#1f2a24" stroke-width="5" stroke-linecap="round"/>`); } });
+ const js = {}; S.m.forEach((m) => { js[key(m.a)] = m.a; js[key(m.b)] = m.b; }); Object.values(js).forEach((p) => o.push(`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#fff" stroke="#1f2a24" stroke-width="3"/>`));
+ if (result && result.wobbly) result.wobbly.forEach((p) => o.push(`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="20" fill="none" stroke="#d98a1a" stroke-width="6"><animate attributeName="r" values="14;26;14" dur="1s" repeatCount="indefinite"/></circle>`));
+ if (R) R.loadAt.forEach((p) => { const n = Math.max(1, Math.round(R.grams * k / 500 / R.loadAt.length)); for (let j = 0; j < Math.min(n, 12); j++) o.push(`<rect x="${X(p[0]) - 18}" y="${Y(0) - 16 - j * 15}" width="36" height="13" rx="3" fill="#3b4450" stroke="#1f2a24" stroke-width="2"/>`); });
+ if (drag) { const M = MAT[tool], L = Math.hypot(drag.b[0] - drag.a[0], drag.b[1] - drag.a[1]), bad = L > M.max; o.push(`<line x1="${X(drag.a[0])}" y1="${Y(drag.a[1])}" x2="${X(drag.b[0])}" y2="${Y(drag.b[1])}" stroke="${bad ? '#c0392b' : M.c}" stroke-width="${M.w}" stroke-linecap="round" opacity=".7" stroke-dasharray="${bad ? '10 8' : ''}"/><text x="${X(drag.b[0]) + 16}" y="${Y(drag.b[1]) - 16}" font-size="24" font-weight="700" fill="${bad ? '#c0392b' : '#1f2a24'}">${L.toFixed(1)} cm${bad ? ' too long' : ''}</text>`); }
+ $('#svg').innerHTML = o.join('');
+ const c = cost(), over = c.total > BUDGET + 1e-9; $('#meter').className = 'meter' + (over ? ' over' : ''); $('#meter b').style.width = Math.min(100, c.total / BUDGET * 100) + '%'; $('#spent').textContent = 'Spent ' + money(c.total); $('#left').textContent = over ? money(c.total - BUDGET) + ' over!' : money(BUDGET - c.total) + ' left of ' + money(BUDGET);
+ $('#bill').textContent = `${S.m.length} pieces and ${c.joints} joints. Each joint costs 5c of tape.`; if (shown == null) report(); }
+
+function report() { const el = $('#res'), key2 = '<div class="key"><span><i style="background:#c0392b"></i>squashed (compression)</span><span><i style="background:#2456a6"></i>stretched (tension)</span><span><i style="background:#b8c0ba"></i>doing nothing</span></div>';
+ if (!result) { el.innerHTML = '<h2>How to use it</h2><p>1. Pick a material at the top.</p><p>2. Drag from one dot to another to add a piece.</p><p>3. Lay a <b>card deck</b> right across at bank level, then build the structure that holds it up.</p><p>4. Press <b>Test my bridge</b>.</p><p class="muted">A straw is only 20 cm long. Wire can pull but cannot push. Joints on top of a bank are taped down.</p>'; return; }
+ if (result.err) { el.innerHTML = `<h2>Not ready yet</h2><p>${result.err}</p>`; return; }
+ if (result.wobbly) { el.innerHTML = `<h2>It collapsed</h2><p class="big" style="color:#c0392b">0 g</p><p>The joints ringed in orange can swing freely, so the bridge folds up before it takes any weight.</p><p class="tip"><b>Fix it:</b> join the ringed joints into <b>triangles</b>. A triangle cannot change shape. A square can.</p>${result.slack.length ? '<p class="muted">The dashed wire went slack: wire can only pull.</p>' : ''}`; return; }
+ const c = cost(), over = c.total > BUDGET + 1e-9, f = result.first, m = f ? S.m[f.i] : null; let why = '', tip = '';
+ if (f) { const L = f.L.toFixed(0); if (f.f < 0) { why = `A ${MAT[f.t].say} ${L} cm long was squashed until it buckled.`; tip = f.t === 'card' ? 'Card is weak when it is squashed. Shorten that piece of deck with another joint, or change the shape so the deck is stretched instead.' : f.L > 12 ? 'Long thin pieces buckle easily. Make it shorter, brace its middle with another piece, or swap it for a double straw.' : 'That piece is carrying too much. Share the load with more triangles, or use a double straw there.'; }
+  else { why = `A ${MAT[f.t].say} ${L} cm long was stretched until it snapped.`; tip = f.t === 'card' ? 'The deck is being pulled apart. Add wire or a straw next to it to share the pull, or make the bridge taller so the forces are smaller.' : 'Use wire there, because wire is strongest when it is pulled. Or make the bridge taller so the forces are smaller.'; } }
+ el.innerHTML = `<h2>Result</h2><p class="big">${result.grams >= 10000 ? 'over 10 kg' : result.grams.toLocaleString('en-GB') + ' g'}</p><p>${over ? '<b style="color:#c0392b">Over budget, so it does not count.</b>' : `Score: <b>${Math.round(result.grams / c.total).toLocaleString('en-GB')} g</b> held for every euro spent.`}</p>${key2}<p style="margin-top:6px"><b>First to fail (✕):</b> ${why}</p><p class="tip"><b>Improve it:</b> ${tip}</p>${result.slack.length ? '<p class="muted">A dashed wire went slack and did nothing: wire can only pull.</p>' : ''}`; }
+
+/* ---------- building with a finger ---------- */
+const svg = $('#svg');
+function pt(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x / 10, -q.y / 10]; }
+function snap(p) { let x = Math.round(p[0] / STEP) * STEP, y = Math.round(p[1] / STEP) * STEP; x = Math.max(-10, Math.min(85, x)); y = Math.max(-10, Math.min(40, y)); if (y < 0 && (x <= 0 || x >= SPAN)) y = 0; return [x, y]; }
+function near(p) { let best = -1, bd = 1.6; S.m.forEach((m, i) => { const ax = m.a[0], ay = m.a[1], dx = m.b[0] - ax, dy = m.b[1] - ay, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy))), d = Math.hypot(p[0] - ax - t * dx, p[1] - ay - t * dy); if (d < bd) { bd = d; best = i; } }); return best; }
+svg.addEventListener('pointerdown', (e) => { cancelAnimationFrame(anim); const p = pt(e); if (tool === 'rub') { const i = near(p); if (i >= 0) { hist.push(S.m.slice()); S.m.splice(i, 1); result = null; save(); draw(); } return; } svg.setPointerCapture(e.pointerId); const s = snap(p); drag = { a: s, b: s }; if (result) result = null; draw(); });
+svg.addEventListener('pointermove', (e) => { if (!drag) return; const s = snap(pt(e)); if (s[0] !== drag.b[0] || s[1] !== drag.b[1]) { drag.b = s; draw(); } });
+const up = () => { if (!drag) return; const d = drag; drag = null; const L = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]), M = MAT[tool];
+ if (L < 1e-6) { /* just a tap */ } else if (L > M.max) toast(`${M.n} only comes in pieces up to ${M.max} cm. Add a joint part-way.`);
+ else if (tool === 'card' && (d.a[1] !== 0 || d.b[1] !== 0)) toast('The card deck is the roadway. Lay it flat, level with the banks.');
+ else if (S.m.some((m) => (key(m.a) === key(d.a) && key(m.b) === key(d.b)) || (key(m.a) === key(d.b) && key(m.b) === key(d.a)))) toast('There is already a piece there.');
+ else { hist.push(S.m.slice()); S.m.push({ a: d.a, b: d.b, t: tool }); save(); } draw(); };
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+$('#mode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.m; [...$('#mode').children].forEach((x) => x.classList.toggle('on', x === b)); result = null; save(); draw(); };
+$('#go').onclick = () => { cancelAnimationFrame(anim); result = analyse(); if (result.err || result.wobbly) return draw(); const t0 = performance.now(); $('#res').innerHTML = '<h2>Testing…</h2><p class="big" id="count">0 g</p><p class="muted">Adding weights until something fails.</p>';
+ const run = (now) => { const k = Math.min(1, (now - t0) / 2200); draw(k); const c = $('#count'); if (c) c.textContent = (Math.round(result.grams * k / 50) * 50).toLocaleString('en-GB') + ' g'; if (k < 1) anim = requestAnimationFrame(run); else draw(); }; anim = requestAnimationFrame(run); };
+[...$('#mode').children].forEach((x) => x.classList.toggle('on', x.dataset.m === S.mode)); drawTools(); draw();
+window.__b = { S: () => S, set: (m) => { S.m = m; result = null; draw(); }, analyse, example };
+</script></body></html>

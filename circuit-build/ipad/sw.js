@@ -1,5 +1,5 @@
 // Offline cache for the iPad sound-circuit build guide. Bump CACHE when index.html changes.
-const CACHE = 'ipad-circuit-build-fdca683ddc8c';
+const CACHE = 'ipad-circuit-build-582b3491c4d1';
 const FILES = [
  "./",
  "app.webmanifest",

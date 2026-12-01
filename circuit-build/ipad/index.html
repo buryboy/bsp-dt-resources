@@ -35,7 +35,8 @@ main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);min-h
 .flipwrap{flex:1;perspective:1600px;min-height:0;display:flex}
 #board{flex:1;width:100%;height:100%;transition:transform .45s ease;transform-style:preserve-3d}
 #board.spin{transform:rotateY(90deg)}
-#pic{margin:auto;max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;box-shadow:0 3px 14px rgba(0,0,0,.25);cursor:zoom-in}#pic[hidden],#board[hidden],.viewbar[hidden]{display:none}
+#pic{margin:auto;max-width:100%;max-height:100%;min-height:0;object-fit:contain;border-radius:14px;box-shadow:0 3px 14px rgba(0,0,0,.25);cursor:zoom-in}#pic[hidden],#board[hidden],.viewbar[hidden],.scrub[hidden]{display:none}
+.scrub{display:flex;gap:10px;align-items:center;padding-top:8px}.scrub button{min-height:46px;min-width:104px;border-radius:12px;font-weight:700;font-size:16px;border:1px solid var(--line);background:var(--panel,#fff)}.scrub input{flex:1;height:46px;accent-color:#1d6b27}
 .viewbar{display:flex;gap:8px;justify-content:center;padding-top:8px;flex-wrap:wrap}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .seg button{min-height:46px;padding:0 16px;border:0;background:transparent;font-weight:700}
@@ -103,6 +104,7 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 <main>
  <section class="stage">
   <div class="flipwrap"><svg id="board" viewBox="0 0 1135 600" role="img" aria-label="Circuit board diagram"></svg><img id="pic" alt="" hidden></div>
+  <div class="scrub" id="scrub" hidden><button id="pp" type="button">Pause</button><input id="tl" type="range" min="0" max="1000" value="0" aria-label="Scrub through the animation"><button id="rw" type="button">Start again</button></div>
   <div class="viewbar">
    <div class="seg" role="group" aria-label="Board side">
     <button id="vTop" class="on">Top (parts side)</button><button id="vUnder">Underneath</button>
@@ -134,7 +136,7 @@ const KR=(a,b,n,text,why)=>({stage:'Keyboard',title:'Keyboard resistor '+n,draw:
  text:text||`Put a resistor into <b>${a}</b> and <b>${b}</b>. Push it down flat on the board.`,why:why||'Each resistor you add makes the note lower.',
  tip:n===1?['Either way round','Resistors have no + or −. Use the 5 matching resistors your teacher gives you.']:n===2?['Rows 12 and 13 take turns','This one is in row 12. The next is in row 13. Their legs sit one above the other so you can join them underneath.']:null});
 // case steps: a photo fills the left side instead of the board
-const C=(title,pic,text,why,tip)=>({stage:'Case',title,pic,text,why,tip,draw:[],view:'top'});
+const C=(title,pic,text,why,tip,scene)=>scene?{stage:'Case',title,scene,photos:[pic],text,why,tip,draw:[],view:'top'}:{stage:'Case',title,pic,text,why,tip,draw:[],view:'top'};
 const swHoles=(c,r)=>{const i='ABCDEFGHIJKLMNOPQRSTUVWX'.indexOf(c),d='ABCDEFGHIJKLMNOPQRSTUVWX'[i+3];return [c+r,d+r,c+(r-2),d+(r-2)]};
 const KS=(c,n,extra)=>({stage:'Keyboard',title:'Key '+n,draw:[{t:'sw',c,r:7}],holes:swHoles(c,7),
  text:`Push a switch into the board so its four legs go into <b>${swHoles(c,7).join('</b>, <b>')}</b>. The legs point out to the left and right.`,extra,
@@ -154,7 +156,8 @@ const STEPS=[
  tip:['Either way round','This capacitor has no + or −, so it does not matter which leg goes where.']},
 {stage:'Parts on the board',title:'Connector',draw:[{t:'conn'}],holes:['X21','X19'],
  text:'Put the two pins of the connector into <b>X21</b> and <b>X19</b>, on the right-hand edge of the board.',
- tip:['Facing out','The side where the wires go in should face off the edge of the board.']},
+ tip:['Facing out','The side where the wires go in should face off the edge of the board.'],
+ extra:'This is a <b>screw terminal</b>. You solder its two pins underneath, like every other part. Later on, wires are held in it by its <b>screws</b>, never by solder.'},
 {stage:'Parts on the board',title:'Resistor',draw:[{t:'res'}],holes:['X26','X24'],
  text:'Bend the legs of the resistor and put them into <b>X26</b> and <b>X24</b>, so it sits along the right-hand edge.',
  tip:['Either way round','Resistors have no + or −.']},
@@ -179,6 +182,10 @@ const STEPS=[
 {stage:'Off the board',title:'Battery clip',draw:[{t:'bat'}],holes:['V30','H30'],labels:{V30:'red',H30:'black'},
  text:'Find a battery clip in the drawers. Solder its <b>red wire into V30</b> and its <b>black wire into H30</b>.',
  tip:['No battery yet','Do not clip a battery on until your teacher has checked your board.']},
+{stage:'Off the board',title:'Add the on/off switch',scene:'sw',
+ text:'The switch goes in the <b>red</b> wire of the battery clip.<br><br>Cut the red wire about half-way along and strip both cut ends. Solder one end to the <b>centre leg</b> of the switch. Solder the other end to <b>either outside leg</b>.',
+ why:'The switch breaks the + wire, so it turns the whole circuit on and off.',
+ tip:['Centre and one outside','It does not matter which outside leg you use, or which wire goes on which leg. The third leg stays empty. Leave the black wire alone.']},
 {stage:'Underneath',title:'Bridges: chip legs',view:'under',bridges:[['M24','M23'],['M22','L22'],['M21','L21'],['M20','M19'],['P24','P23'],['Q22','P22'],['Q21','P21']],solo:['P20'],
  text:'Turn the board over. Everything is now <b>mirror-image</b>: column A is on the <b>right</b>. The letters are not printed on this side, so count from the numbers on the right edge. A bridge is solder joining pads that sit next to each other.<br><br>Make the 7 bridges lit up in yellow, joining each chip leg to the wire beside it.',
  tip:['Leave P20 on its own','Pin 5 (P20) is soldered but NOT bridged to anything. Check there is no solder between the chip legs.']},
@@ -192,33 +199,44 @@ const STEPS=[
  text:'Join X24 down to X21 and across to W21 (an L-shape). Then join X19 to W19.',
  tip:['Keep them apart','X21 and X19 must NOT be joined to each other: check the gap at X20.']},
 {stage:'Finish',title:'Check with your teacher',kind:'check',draw:[],view:'top'},
+{stage:'Test it',title:'Using the screw terminal',scene:'term',
+ text:'The black connector on the edge of your board is a <b>screw terminal</b>. Wires are held in it by a screw. <b>You never solder a wire into it.</b><br><br>Loosen a screw, push the bare end of the wire right into the opening below it, then tighten the screw. Put one variable resistor wire in each opening. Either way round is fine.',
+ tip:['Bare wire only','Only the shiny bare end goes in. If the screw grips the plastic coat, the wire will not connect.']},
+{stage:'Test it',title:'Test the top half',draw:[],
+ text:'Your teacher fits the chip. Then clip on a battery and switch on.<br><br>You should hear a note. <b>Turn the variable resistor</b>: the note should go up and down.',
+ why:'This proves the top half of your circuit works before you build the keyboard.',
+ tip:['No sound?','Switch off first. Check the chip notch points up, the battery is fresh, both wires are tight in the screw terminal, and there are no bridges touching underneath.']},
 {stage:'Keyboard',title:'Add a keyboard',kind:'kintro',draw:[],view:'top'},
-KR('W18','X13',1,'Bend the legs of a resistor and put them into <b>W18</b> and <b>X13</b>. It sits at a slight slant, just below the connector.','Joins the keyboard to the connector side of the circuit.'),
+KR('X17','X13',1,'Bend the legs of a resistor and put them into <b>X17</b> and <b>X13</b>. It stands straight up the right-hand edge, just below the connector.','This is the start of the chain of resistors.'),
 KR('X12','S12',2),KR('S13','N13',3),KR('N12','I12',4),KR('I13','D13',5),
 KS('U',1,'This is the right-hand key. It will play the highest note.'),KS('P',2),KS('K',3),KS('F',4),KS('A',5,'This is the left-hand key. It will play the lowest note.'),
-{stage:'Keyboard',title:'Green wire 8',draw:[W('T3','V21','green',-.3)],holes:['T3','V21'],why:'Joins the bottom of every key to pin 7 of the chip.',
- text:'Cut a long <b>green</b> wire (about 6cm). Strip about 5mm off each end.<br><br>One end goes in <b>T3</b>, at the bottom, in the gap between Key 1 and Key 2. The other goes in <b>V21</b>, next to the connector.',
- tip:['It crosses a resistor','The wire lies over the top of a resistor on its way up. That is fine, because the wire has a plastic coat.']},
+{stage:'Keyboard',title:'Keyboard wire 1',draw:[{t:'fly',a:'W17',to:'X19',loose:true}],holes:['W17'],why:'Takes the resistor chain to the screw terminal.',
+ text:'Cut a wire about <b>6cm</b> long. Strip about 5mm off each end.<br><br>Solder one end into <b>W17</b>, next to the top of the first keyboard resistor. Leave the other end loose for now.'},
+{stage:'Keyboard',title:'Keyboard wire 2',draw:[{t:'fly',a:'T3',to:'X21',loose:true}],holes:['T3'],why:'Takes the bottom of every key to the screw terminal.',
+ text:'Cut a wire about <b>10cm</b> long. Strip about 5mm off each end.<br><br>Solder one end into <b>T3</b>, at the bottom, in the gap between Key 1 and Key 2. Leave the other end loose for now.'},
 {stage:'Keyboard',title:'Bridges: resistors to keys',view:'under',bridges:[['X13','X7'],['S13','S7'],['N13','N7'],['I13','I7'],['D13','D7']],
  text:'Turn the board over. Make 5 long bridges straight down the board. Each one joins the resistor legs in rows 13 and 12 and carries on down to the key leg in row 7.<br><br>For a long bridge, lay a spare leg off-cut along the pads and solder it down.',
  tip:['Five bridges, rows 13 to 7','Columns X, S, N, I and D. They must not touch each other, or the key legs next to them.']},
 {stage:'Keyboard',title:'Bridges: bottom rail',view:'under',bridges:[['A5','A3','U3','U5'],['F5','F3'],['K5','K3'],['P5','P3']],
- text:'Make one long rail along <b>row 3</b>, from A3 all the way to U3. It passes over <b>T3</b>, where the green wire comes through, so solder the wire end into the rail. A piece of bare wire is easiest.<br><br>Then join each key down to the rail: A5, F5, K5, P5 and U5 each go down to row 3.',
+ text:'Make one long rail along <b>row 3</b>, from A3 all the way to U3. It passes over <b>T3</b>, where keyboard wire 2 comes through, so solder that wire end into the rail. A piece of bare wire is easiest.<br><br>Then join each key down to the rail: A5, F5, K5, P5 and U5 each go down to row 3.',
  tip:['One rail, five short links','Every key joins the same rail. Leave the other key legs in row 5 (D, I, N, S and X) soldered on their own.']},
-{stage:'Keyboard',title:'Bridges: join to the circuit',view:'under',bridges:[['W18','W19'],['V21','W21']],
- text:'Two small bridges join the keyboard to the rest of your circuit. Join <b>W18 to W19</b>. Then join <b>V21 to W21</b>.',
- tip:['Leave W20 empty','W19 and W21 must NOT be joined to each other. Check there is a clear gap at W20.']},
+{stage:'Keyboard',title:'Bridge: keyboard wire 1',view:'under',bridges:[['X17','W17']],
+ text:'One small bridge joins keyboard wire 1 to the first resistor. Join <b>X17 to W17</b>.',
+ tip:['Stay clear of the connector','The connector pin at X19 is two holes above. Do not let solder creep up to it.']},
+{stage:'Keyboard',title:'Into the screw terminal',scene:'term',join:true,draw:[{t:'fly',a:'W17',to:'X19'},{t:'fly',a:'T3',to:'X21'}],
+ text:'Now the two loose keyboard wires go into the <b>screw terminal</b>. <b>Do not solder them.</b><br><br>Loosen both screws. Push one bare wire end into each opening, then tighten the screws. Either wire can go in either opening.',
+ tip:['Sharing with the variable resistor','If your variable resistor wires are still in the terminal, ask your teacher whether they stay in. Two wires can share one opening: twist the bare ends together first.']},
 {stage:'Keyboard',title:'Play it',kind:'kplay',draw:[],view:'top'},
 C('Peel off the backing plastic','c1','Peel <b>all</b> the backing plastic off every piece of your acrylic.','',['Every last bit','Any plastic left on an edge will stop the glue from holding.']),
-C('Dry fit the box','c2','Put your box together <b>dry</b>, with no glue. Check that every part is in the right place.<br><br><b>Leave the front panel off.</b>','',['Why dry first?','Once the glue is on you cannot change it. This is your chance to spot a part that is the wrong way round.']),
-C('Tape the edges','c3','Put masking tape over the outside of every edge that will be glued. The tape holds the box square while the glue sets.'),
-C('Glue the joints','c4','Add the glue carefully, as a <b>small line along the inside</b> of each joint.','',['Less is more','Use a thin line. Too much glue runs and marks the acrylic. Only glue when your teacher says, and keep it off your skin.']),
-C('Take off the nuts and washers','c5','Undo the nut and washer from the <b>switch</b> and from the <b>variable resistor</b>. Keep them safe: you need them again in two steps.'),
-C('Battery box, then circuit','c6','Put the <b>battery box in first</b>. Then slide the circuit in, so the <b>keys stick out at the front</b>.'),
-C('Fit the switch and variable resistor','c7','Push the variable resistor and the switch through their holes from the inside. Put the washers and nuts back on from the outside.','',['Hold it from inside','Hold the part still from inside the box while you tighten the nut. If it twists, it can pull its wires off.']),
+C('Dry fit the box','c2','Put your box together <b>dry</b>, with no glue: base, back, two sides, then the top. Check that every part is in the right place.<br><br><b>Leave the front panel off.</b>','',['Why dry first?','Once the glue is on you cannot change it. This is your chance to spot a part that is the wrong way round.'],'fit'),
+C('Tape it together','c3','Stick the box together with <b>masking tape</b> over the outside of every edge. The tape holds the box square while you glue.','',null,'tape'),
+C('Glue the joints','c4','Use the modelling glue with the <b>nozzle</b>. Run a thin line along the <b>inside</b> of each joint.','',['Less is more','Use a thin line. Too much glue runs and marks the acrylic. Only glue when your teacher says, and keep it off your skin.'],'glue'),
+C('Take off the nuts and washers','c5','Undo the nut and washer from the <b>switch</b> and from the <b>variable resistor</b>. Keep them safe: you need them again in two steps.','',null,'nuts'),
+C('Battery box, then circuit','c6','Put a little <b>hot glue</b> on the base and press the <b>battery box in first</b>, right at the back.<br><br>Then a little more hot glue, and slide the circuit in so the <b>keys stick out at the front</b>.','',['Check before the glue sets','The keys must be in front of where the front cover goes. You only have a few seconds to move the board. Hot glue burns: your teacher may do this part.'],'inside'),
+C('Fit the switch and variable resistor','c7','Push the switch through its hole in the side, <b>from the inside</b>. Put its washer and nut back on <b>from the outside</b>. Then do the same with the variable resistor.','',['Hold it from inside','Hold the part still from inside the box while you tighten the nut. If it twists, it can pull its wires off.'],'fix'),
 C('Cut the speaker wire','c8','Cut the wire that goes to the speaker, part-way along. Strip all <b>4 ends</b>.','',['Why cut it?','The speaker sits on top of the box, so its wire has to go through a hole. The speaker will not fit through, but a cut wire will.']),
-C('Thread it and solder it back','c9','Push the wire up through the hole from underneath. Solder it back onto the wire you just cut it from.','',['Same colour to same colour','Join each wire back to its own colour.']),
-C('Front cover on','c10','Put the front cover on. The <b>resistors go inside</b> and the <b>buttons stay outside</b>.','',['No glue here','The front cover is not glued, so you can change the batteries later.']),
+C('Thread it and solder it back','c9','Push the wire up through the hole from underneath. Solder it back onto the wire you just cut it from. Then the speaker sits over the hole.','',['Same colour to same colour','Join each wire back to its own colour.'],'spk'),
+C('Front cover on','c10','Slide the front cover on. The <b>resistors go inside</b> and the <b>buttons stay outside</b>.','',['No glue here','The front cover is not glued, so you can change the batteries later.'],'front'),
 C('Make music','c10','Take off all the masking tape. Switch it on and play.')
 ];
 STEPS.forEach(s=>{s.view=s.view||'top';s.draw=s.draw||[];s.bridges=s.bridges||[];
@@ -227,7 +245,134 @@ STEPS.forEach(s=>{s.view=s.view||'top';s.draw=s.draw||[];s.bridges=s.bridges||[]
 
 /* holes used by each drawn item (for underside joints) */
 const ITEMHOLES={chip:['M23','M22','M21','M20','P23','P22','P21','P20'],ecap:['E18','H18'],ccap:['E26','E24'],conn:['X21','X19'],res:['X26','X24'],spk:['D18','F30'],bat:['V30','H30'],vr:[]};
-const holesOf=d=>d.t==='wire'||d.t==='kres'?[d.a,d.b]:d.t==='sw'?swHoles(d.c,d.r):ITEMHOLES[d.t]||[];
+const JOIN=STEPS.findIndex(x=>x.join);
+const holesOf=d=>d.t==='fly'?[d.a]:d.t==='wire'||d.t==='kres'?[d.a,d.b]:d.t==='sw'?swHoles(d.c,d.r):ITEMHOLES[d.t]||[];
+
+/* ---------- drawn, scrubbable scenes that take the place of the board ---------- */
+const mk=(S,ox,oy)=>(x,y,z)=>[ox+x*S+y*S*.5, oy-z*S-y*S*.3];
+const pstr=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const poly=(pts,fill,ex='')=>`<polygon points="${pstr(pts)}" fill="${fill}" ${ex}/>`;
+const seg=(a,b,col,w,cap='round',ex='')=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}" ${ex}/>`;
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x), ph=(t,a,b)=>ease((t-a)/(b-a));
+const INKC='var(--ink,#141b22)';
+const DEFS=`<defs><filter id="sh2" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-opacity=".3"/></filter></defs>`;
+// title, then the list of stages with the current one lit
+const caps=(title,list,cur)=>`<text x="36" y="52" font-size="32" font-weight="700" fill="${INKC}">${title}</text>`+list.map((c,i)=>`<g opacity="${i===cur?1:.34}"><rect x="36" y="${74+i*48}" width="${c.length*13.6+34}" height="40" rx="20" fill="${i===cur?'#141b22':'#5d6862'}"/><text x="53" y="${101+i*48}" font-size="22" font-weight="700" fill="#fff">${c}</text></g>`).join('');
+const stageOf=(u,marks)=>{let k=0;marks.forEach((m,i)=>{if(u>=m)k=i});return k};
+
+/* --- the screw terminal --- */
+const T3=mk(26,410,700);
+function termSVG(u){
+ const t=u*11;
+ const open=ph(t,.6,2.2)-ph(t,6,7.8), dDown=ph(t,0,.6)-ph(t,2.2,2.7)+ph(t,5.4,6)-ph(t,7.8,8.3), turn=-ph(t,.6,2.2)*4+ph(t,6,7.8)*4;
+ const tug=t>8.6&&t<10.2?Math.sin((t-8.6)*Math.PI*2.5)*.35*(1-ph(t,9.8,10.2)):0, yt=-11+15.5*ph(t,2.8,5.2)-tug, stage=t<2.7?0:t<5.4?1:t<8.3?2:3, pj=T3;
+ let o=DEFS;
+ o+=poly([pj(-7,-6,0),pj(17,-6,0),pj(17,13,0),pj(-7,13,0)],'#8f3d22','filter="url(#sh2)"')+poly([pj(-7,-6,0),pj(17,-6,0),pj(17,-6,-.7),pj(-7,-6,-.7)],'#6e2c17');
+ for(let x=-5;x<=15;x+=2.5)for(let y=-4;y<=12;y+=2.5){if(x>-1&&x<11&&y>-1&&y<9)continue;const p=pj(x,y,0);o+=`<ellipse cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" rx="7" ry="4" fill="#5a2413"/><ellipse cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" rx="3" ry="1.8" fill="#2a120a"/>`}
+ o+=poly([pj(10,0,0),pj(10,8,0),pj(10,8,10),pj(10,0,10)],'#14171b')+poly([pj(0,0,10),pj(10,0,10),pj(10,8,10),pj(0,8,10)],'#3a4048')+poly([pj(0,0,0),pj(10,0,0),pj(10,0,10),pj(0,0,10)],'#22262c');
+ o+=seg(pj(5,0,0),pj(5,0,10),'#14171b',3,'butt')+seg(pj(5,0,10),pj(5,8,10),'#2a2f36',3,'butt');
+ for(let k=0;k<2;k++){const cx=2.5+5*k,op=k===0?open:0,zc=3.5+1.9*op;
+  o+=poly([pj(cx-1.6,0,1.4),pj(cx+1.6,0,1.4),pj(cx+1.6,0,6),pj(cx-1.6,0,6)],'#05070a')+poly([pj(cx-1.6,0,1.4),pj(cx+1.6,0,1.4),pj(cx+1.6,0,2),pj(cx-1.6,0,2)],'#aeb4bb');
+  o+=poly([pj(cx-1.6,0,zc),pj(cx+1.6,0,zc),pj(cx+1.6,0,6),pj(cx-1.6,0,6)],'#8d949b')+seg(pj(cx-1.6,0,zc),pj(cx+1.6,0,zc),'#d7dbdf',3,'butt');
+  const zs=9.6+.7*op,ring=(r,z)=>[...Array(28)].map((_,i)=>pj(cx+r*Math.cos(i/28*6.283),4+r*Math.sin(i/28*6.283),z));
+  o+=poly(ring(2,10),'#0c0e11')+poly(ring(1.55,zs),'#c9ced3')+poly(ring(1.15,zs),'#e3e6e9');
+  const a=(k===0?turn:0)*6.283+.6,c=Math.cos(a)*1.4,s2=Math.sin(a)*1.4;o+=seg(pj(cx-c,4-s2,zs),pj(cx+c,4+s2,zs),'#3a4048',7,'butt')}
+ const wz=2.75,W=y=>pj(2.5,y,wz),y0=yt-4.2;
+ {const e=Math.min(y0,0);o+=seg(W(-16),W(e),'#7d1418',34,'butt')+seg(W(-16),W(e),'#e0262b',28,'butt')+seg(pj(2.5,-16,wz+.25),pj(2.5,e,wz+.25),'rgba(255,255,255,.3)',5,'butt');
+  const y1=Math.min(yt,0);if(y0<0&&y1>y0)o+=seg(W(y0),W(y1),'#9a5a1d',17,'butt')+seg(W(y0),W(y1),'#e59a45',12,'butt')+seg(pj(2.5,y0,wz+.15),pj(2.5,y1,wz+.15),'#ffd9a1',3,'butt')}
+ const h=3.5*(1-dDown),zs0=9.6+.7*open,b0=pj(2.5,4,zs0+h),b1=pj(2.5,4,zs0+h+5),b2=pj(2.5,4,zs0+h+10);
+ o+=`<g opacity="${(.25+.75*dDown).toFixed(2)}">`+seg(b0,b1,'#7b838b',15,'butt')+seg(b0,b1,'#c9ced3',7,'butt')+seg(b1,b2,'#c96f00',58)+seg(b1,b2,'#f2a900',50);
+ for(let i=0;i<5;i++){const v=((i/5+turn)%1+1)%1,x=Math.cos(v*Math.PI)*23;o+=seg([b1[0]+x,b1[1]+6],[b2[0]+x,b2[1]-6],'rgba(120,60,0,.55)',2+3*Math.sin(v*Math.PI),'butt')}
+ o+='</g>';
+ if(dDown>.9&&(stage===0||stage===2)){const m=pj(2.5,4,zs0+2.6),cw=stage===2;
+  o+=`<path d="M${m[0]-58} ${m[1]} a58 20 0 0 0 116 0" fill="none" stroke="#ffc21a" stroke-width="7" stroke-linecap="round"/><path d="M0 -15 L22 0 L0 15z" fill="#ffc21a" transform="translate(${m[0]+(cw?-58:58)} ${m[1]}) rotate(-90)"/><text x="${m[0]+84}" y="${m[1]+8}" font-size="26" font-weight="700" fill="${INKC}">${cw?'clockwise':'anticlockwise'}</text>`}
+ if(t>10.2){const p=pj(2.5,0,3);o+=`<circle cx="${p[0]-120}" cy="${p[1]+10}" r="34" fill="#1d6b27"/><path d="M${p[0]-136} ${p[1]+10} l11 12 l22 -24" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`}
+ o+=caps('Screw terminal',['1. Loosen the screw','2. Push the bare end right in','3. Tighten the screw','4. Give it a gentle tug'],stage);
+ o+=`<g transform="translate(985 92)"><circle r="58" fill="#fff" stroke="#b3261e" stroke-width="10"/><path d="M-28 24 L8 -12" stroke="#7b838b" stroke-width="12" stroke-linecap="round"/><path d="M8 -12 L26 -30" stroke="#2456a6" stroke-width="20" stroke-linecap="round"/><path d="M-41 -41 L41 41" stroke="#b3261e" stroke-width="10"/></g><text x="985" y="186" font-size="22" font-weight="700" fill="#b3261e" text-anchor="middle">No solder on these wires</text>`;
+ return o;
+}
+
+/* --- the on/off switch in the red battery wire --- */
+function switchSVG(u){
+ const red='#e0262b',k=ph(u,.12,.5),k2=ph(u,.5,.9),lab=(x,y,t,a='middle',col=INKC,sz=23)=>`<text x="${x}" y="${y}" font-size="${sz}" font-weight="700" fill="${col}" text-anchor="${a}">${t}</text>`;
+ const wire=(d,c,op=1)=>`<g opacity="${op}"><path d="${d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="15" stroke-linecap="round" transform="translate(2 4)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round"/></g>`;
+ let o=DEFS+caps('The switch goes in the red wire',['1. Cut the red wire and strip both ends','2. One end onto the centre leg','3. Other end onto either outside leg'],u<.12?0:u<.5?1:2);
+ o+='<g transform="translate(170 90) scale(.84)">';
+ o+=wire('M190 590 C420 660 760 680 1040 640','#111');
+ // red wire: whole at first, then cut, then each end bends up to a leg
+ const L=[500-120*(1-k),560+ (396-560)*k], Rr=[548+ (640-548)*(1-k2),396+(560-396)*(1-k2)];
+ o+=wire(`M190 540 C290 520 ${L[0]-90} ${L[1]+70*k+10} ${L[0]} ${L[1]}`,red)+wire(`M1040 470 C860 470 ${Rr[0]+170} ${Rr[1]+110*k2+10} ${Rr[0]} ${Rr[1]}`,red);
+ if(u<.12)o+=wire('M380 560 H640',red)+`<path d="M510 520 l0 80" stroke="${INKC}" stroke-width="4" stroke-dasharray="8 7"/>`+lab(510,505,'cut here');
+ else{o+=seg([L[0],L[1]],[L[0]+ (k>.98?0:14),L[1]-(k>.98?0:6)],'#e59a45',7);o+=seg([Rr[0],Rr[1]],[Rr[0]-(k2>.98?0:14),Rr[1]-(k2>.98?0:6)],'#e59a45',7)}
+ o+=`<g filter="url(#sh2)"><rect x="70" y="500" width="130" height="130" rx="16" fill="#151515"/><circle cx="110" cy="565" r="22" fill="#c9ced3"/><circle cx="162" cy="565" r="24" fill="none" stroke="#c9ced3" stroke-width="9"/></g>`+lab(135,668,'battery clip')+lab(1040,440,'to V30 on the board','end')+lab(1040,690,'black wire: leave it alone, to H30','end');
+ o+=`<g filter="url(#sh2)"><path d="M500 190 L548 106" stroke="#c9ced3" stroke-width="20" stroke-linecap="round"/><rect x="474" y="186" width="52" height="46" rx="5" fill="#aeb4bb"/>${[0,1,2,3].map(i=>`<line x1="474" y1="${194+i*10}" x2="526" y2="${194+i*10}" stroke="#7b838b" stroke-width="3"/>`).join('')}<rect x="420" y="232" width="160" height="106" rx="10" fill="#2456a6"/><rect x="420" y="232" width="160" height="22" rx="8" fill="#c9ced3"/></g>`;
+ [452,500,548].forEach(x=>{o+=`<rect x="${x-7}" y="338" width="14" height="66" rx="4" fill="#c9ced3" stroke="#7b838b" stroke-width="2"/>`});
+ if(k>.98)o+=`<circle cx="500" cy="396" r="15" fill="#d7dbdf" stroke="#8d949b" stroke-width="3"/>`;if(k2>.98)o+=`<circle cx="548" cy="396" r="15" fill="#d7dbdf" stroke="#8d949b" stroke-width="3"/>`;
+ o+=`<path d="M500 300 V330" stroke="#fff" stroke-width="3"/>`+lab(500,290,'centre','middle','#fff',19)+`<path d="M400 404 L438 398" stroke="${INKC}" stroke-width="3"/>`+lab(394,412,'third leg: not used','end')+`<path d="M640 330 L560 384" stroke="${INKC}" stroke-width="3" opacity="${k2}"/>`+`<g opacity="${k2}">${lab(648,322,'either outside leg','start')}</g>`;
+ return o+'</g>';
+}
+
+/* --- the acrylic case --- */
+const B=mk(44,262,700), ACR='rgba(255,120,205,.25)', EDGE='#d6249f';
+const sh=(P,d)=>P.map(p=>B(p[0]+d[0],p[1]+d[1],p[2]+d[2]));
+const pan=(P,d=[0,0,0],a=1,hole)=>{if(a<=.01)return '';let dd='M'+pstr(sh(P,d)).replace(/ /g,' L')+'Z';if(hole)dd+=' M'+pstr(sh(hole,d)).replace(/ /g,' L')+'Z';return `<path d="${dd}" fill="${ACR}" fill-rule="evenodd" stroke="${EDGE}" stroke-width="3.5" stroke-linejoin="round" opacity="${a.toFixed(2)}"/>`};
+const FY=4.2, CASE={base:[[0,0,0],[9,0,0],[9,13,0],[0,13,0]],back:[[0,13,0],[9,13,0],[9,13,7],[0,13,7]],top:[[0,FY,7],[9,FY,7],[9,13,7],[0,13,7]],front:[[0,FY,1.05],[9,FY,1.05],[9,FY,7],[0,FY,7]],
+ side:x=>[[x,0,0],[x,13,0],[x,13,7],[x,FY,7],...[...Array(11)].map((_,i)=>[x,FY-2*(i/10),7-5.9*ease(i/10)]),[x,0,1.05]],
+ hole:[...Array(36)].map((_,i)=>[4.5+2.7*Math.cos(i/36*6.283),8.6+2.7*Math.sin(i/36*6.283),7])};
+const cub=(x0,x1,y0,y1,z0,z1,c,d=[0,0,0],a=1)=>`<g opacity="${a.toFixed(2)}">`+poly(sh([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],d),c[0])+poly(sh([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],d),c[1])+poly(sh([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],d),c[2])+'</g>';
+const ringX=(x,y,z,r)=>[...Array(20)].map((_,i)=>B(x,y+r*Math.cos(i/20*6.283),z+r*Math.sin(i/20*6.283)));
+const SWP=[9.7,4.7], VRP=[6.6,3.2]; // (y, z) of the two holes in the right-hand side
+function board3(d=[0,0,0],a=1){let o=`<g opacity="${a.toFixed(2)}">`+poly(sh([[1,.5,.3],[8,.5,.3],[8,9.5,.3],[1,9.5,.3]],d),'#8f3d22')+poly(sh([[1,.5,.05],[8,.5,.05],[8,.5,.3],[1,.5,.3]],d),'#6e2c17')+'</g>';
+ for(let k=0;k<5;k++)o+=cub(1.45+k*1.36,2.15+k*1.36,1.7,2.4,.3,.75,['#3a4048','#22262c','#14171b'],d,a)+`<g opacity="${a.toFixed(2)}">`+poly([...Array(12)].map((_,i)=>B(1.8+k*1.36+d[0]+.22*Math.cos(i/12*6.283),2.05+d[1]+.22*Math.sin(i/12*6.283),.78+d[2])),'#05070a')+'</g>';
+ for(let k=0;k<4;k++)o+=seg(B(1.7+k*1.6+d[0],5.1+(k%2)*.3+d[1],.45+d[2]),B(2.9+k*1.6+d[0],5.1+(k%2)*.3+d[1],.45+d[2]),'#e9dca0',9,'round',`opacity="${a.toFixed(2)}"`);
+ return o+cub(4.1,5.2,6.6,7.9,.3,.8,['#2a2a2a','#1b1b1b','#111'],d,a)+cub(2.2,3,5.6,6.4,.3,1.7,['#3d5fb0','#1f3f8a','#17306b'],d,a)+cub(7.2,7.9,6.2,7.4,.3,1.1,['#2a2f36','#1c1f24','#111'],d,a)}
+const batt=(d=[0,0,0],a=1)=>cub(1.6,7.4,10.2,12.6,0,2.5,['#2c3138','#1c1f24','#111418'],d,a);
+// a part with a threaded neck that pokes out through the right-hand side: dx slides it in from inside the box
+function throughPart(kind,dx,nut,spin){const [y,z]=kind==='sw'?SWP:VRP,col=kind==='sw'?['#c9ced3','#aeb4bb','#8d949b']:['#3f7fe0','#2456a6','#1b3f7a'];
+ let o=cub(7.5+dx,8.95+dx,y-.75,y+.75,z-.75,z+.75,col);
+ o+=seg(B(8.95+dx,y,z),B(10+dx,y,z),'#8d949b',20,'butt')+seg(B(8.95+dx,y,z),B(10+dx,y,z),'#d7dbdf',10,'butt');
+ if(kind==='sw')o+=seg(B(10+dx,y,z),B(11.1+dx,y,z+.9),'#c9ced3',11);else o+=seg(B(10+dx,y,z),B(13+dx,y,z),'#1b3f7a',17,'butt')+seg(B(10+dx,y,z),B(13+dx,y,z),'#3f7fe0',11,'butt');
+ if(nut!=null){const wx=9.12+nut*4.6,nx=9.42+nut*5; // washer then nut, coming on from outside
+  o+=`<g opacity="${(1-ph(nut,.85,1)).toFixed(2)}">`+poly(ringX(wx,y,z,.62),'#e3e6e9','stroke="#8d949b" stroke-width="2"')+poly(ringX(wx,y,z,.27),'#5d6862');
+  const hex=[...Array(6)].map((_,i)=>B(nx,y+.58*Math.cos(i/6*6.283+spin),z+.58*Math.sin(i/6*6.283+spin)));o+=poly(hex,'#c9ced3','stroke="#6d737a" stroke-width="3" stroke-linejoin="round"')+poly(ringX(nx,y,z,.27),'#5d6862')+'</g>'}
+ return o}
+function caseSVG(o){ // o: {p:{name:[offset,alpha]}, in:'', mid:'', out:''} drawn back to front
+ const g=n=>(o.p&&o.p[n])||[[0,0,0],1];let s='';
+ s+=pan(CASE.base,...g('base'))+pan(CASE.back,...g('back'))+pan(CASE.side(0),...g('left'))+(o.in||'')+pan(CASE.top,g('top')[0],g('top')[1],CASE.hole)+(o.mid||'');
+ const r=g('right');s+=pan(CASE.side(9),...r);
+ if(r[1]>.01)[SWP,VRP].forEach(q=>{s+=`<g opacity="${r[1].toFixed(2)}">`+poly(ringX(9+r[0][0],q[0]+r[0][1],q[1]+r[0][2],.36),'rgba(60,10,45,.55)',`stroke="${EDGE}" stroke-width="2.5"`)+'</g>'});
+ return s+pan(CASE.front,...g('front'))+(o.out||'')}
+const fly=(u,a,b,v)=>{const k=ph(u,a,b);return [[v[0]*(1-k),v[1]*(1-k),v[2]*(1-k)],Math.min(1,k*2.5)]};
+const flatFront=()=>`<g transform="translate(40 545)"><path d="M0 0h150v110h-150z" fill="${ACR}" stroke="${EDGE}" stroke-width="3.5"/><text x="75" y="140" font-size="19" font-weight="700" fill="${INKC}" text-anchor="middle">front panel:</text><text x="75" y="163" font-size="19" font-weight="700" fill="${INKC}" text-anchor="middle">leave it off</text></g>`;
+const TAPES=[[[9,FY,7],[9,13,7]],[[9,13,7],[0,13,7]],[[0,13,7],[0,FY,7]],[[9,13,7],[9,13,0]],[[9,13,0],[9,0,0]]];
+const tapes=k=>TAPES.map((e,i)=>{const f=Math.max(0,Math.min(1,k*TAPES.length-i));if(!f)return '';const a=B(...e[0]),b=B(e[0][0]+(e[1][0]-e[0][0])*f,e[0][1]+(e[1][1]-e[0][1])*f,e[0][2]+(e[1][2]-e[0][2])*f);return seg(a,b,'#cdbb86',26,'butt')+seg(a,b,'#efe2b8',21,'butt')}).join('');
+const GLUE=[[8.75,.4,.12],[8.75,12.75,.12],[.25,12.75,.12],[.25,.4,.12],[.25,12.75,.12],[.25,12.75,6.8],[8.75,12.75,6.8],[8.75,12.75,.12]];
+function along(path,k){const L=path.slice(1).map((p,i)=>Math.hypot(p[0]-path[i][0],p[1]-path[i][1],p[2]-path[i][2])),T=L.reduce((a,b)=>a+b,0);let d=k*T,out=[path[0]];
+ for(let i=0;i<L.length;i++){if(d>=L[i]){out.push(path[i+1]);d-=L[i]}else{const f=d/L[i];out.push([0,1,2].map(j=>path[i][j]+(path[i+1][j]-path[i][j])*f));break}}return out}
+const SCN={
+ term:{dur:11,draw:termSVG},
+ sw:{dur:7,draw:switchSVG},
+ fit:{dur:9,draw:u=>DEFS+caps('Dry fit: no glue yet',['1. Base','2. Back','3. Two sides','4. Top'],stageOf(u,[0,.2,.4,.72]))+flatFront()+caseSVG({p:{base:fly(u,0,.14,[0,0,-3]),back:fly(u,.2,.38,[0,5,0]),left:fly(u,.4,.56,[-4,0,0]),right:fly(u,.54,.7,[5,0,0]),top:fly(u,.72,.9,[0,0,4]),front:[[0,0,0],0]}})},
+ tape:{dur:7,draw:u=>DEFS+caps('Tape it together',['Masking tape over every outside edge','It holds the box square'],u<.8?0:1)+flatFront()+caseSVG({p:{front:[[0,0,0],0]},out:tapes(ph(u,.05,.85))})},
+ glue:{dur:9,draw:u=>{const k=ph(u,.08,.92),pts=along(GLUE,k),tip=pts[pts.length-1],a=B(...tip),b=B(tip[0]-1.3,tip[1]-2.2,tip[2]+2.4),c=B(tip[0]-2.6,tip[1]-4.4,tip[2]+4.8);
+  return DEFS+caps('Glue the inside of each joint',['A thin line along the inside','Follow every joint','Leave the tape on while it sets'],u<.3?0:u<.9?1:2)+flatFront()+caseSVG({p:{front:[[0,0,0],0]},in:`<polyline points="${pstr(pts.map(p=>B(...p)))}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pstr(pts.map(p=>B(...p)))}" fill="none" stroke="#7fd4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,out:tapes(1)+seg(a,b,'#8d949b',5)+seg(b,c,'#8a1414',52)+seg(b,c,'#d2232a',44)+`<circle cx="${a[0]}" cy="${a[1]}" r="6" fill="#fff"/>`})}},
+ nuts:{dur:8,draw:u=>{let o=DEFS+caps('Take off the nuts and washers',['1. Undo the nut (anticlockwise)','2. Slide the washer off','3. Keep them safe'],stageOf(u%.5*2,[0,.5,.8]))+'<g transform="translate(-250 -10) scale(1.3)">';
+  [['Variable resistor',300,'#2456a6',true,ph(u,.02,.46)],['Switch',560,'#aeb4bb',false,ph(u,.52,.96)]].forEach(([name,y,col,shaft,k])=>{const off=ease(Math.max(0,(k-.35)/.65))*430,drop=ph(k,.82,1)*90,spin=Math.min(k,.5)*26;
+   o+=`<text x="330" y="${y-78}" font-size="23" font-weight="700" fill="${INKC}">${name}</text><g filter="url(#sh2)"><rect x="330" y="${y-56}" width="150" height="112" rx="10" fill="${col}"/></g><rect x="480" y="${y-27}" width="110" height="54" fill="#c9ced3"/>${[...Array(11)].map((_,i)=>`<line x1="${485+i*10}" y1="${y-27}" x2="${481+i*10}" y2="${y+27}" stroke="#7b838b" stroke-width="2.5"/>`).join('')}`;
+   o+=shaft?`<rect x="590" y="${y-17}" width="250" height="34" rx="6" fill="#3f7fe0"/>`:`<path d="M590 ${y} L680 ${y-52}" stroke="#c9ced3" stroke-width="20" stroke-linecap="round"/>`;
+   o+=`<g opacity="${(1-ph(k,.9,1)).toFixed(2)}"><rect x="${492+off*.9}" y="${y-52+drop}" width="9" height="104" rx="3" fill="#e3e6e9" stroke="#8d949b" stroke-width="2"/><rect x="${508+off}" y="${y-46+drop}" width="38" height="92" rx="5" fill="#c9ced3" stroke="#6d737a" stroke-width="3"/>${[0,1,2].map(i=>{const yy=((i/3+spin/6)%1)*92;return `<line x1="${508+off}" y1="${y-46+drop+yy}" x2="${546+off}" y2="${y-46+drop+yy}" stroke="#6d737a" stroke-width="2.5"/>`}).join('')}</g>`});
+  return o+`<rect x="800" y="395" width="170" height="70" rx="12" fill="none" stroke="${INKC}" stroke-width="3" stroke-dasharray="8 7"/><text x="885" y="492" font-size="19" font-weight="700" fill="${INKC}" text-anchor="middle">keep them safe</text></g>`}},
+ inside:{dur:10,draw:u=>{const g1=ph(u,.02,.14),b=ph(u,.16,.44),g2=ph(u,.46,.58),c=ph(u,.6,.95),blob=(x,y,a)=>`<ellipse cx="${B(x,y,.05)[0]}" cy="${B(x,y,.05)[1]}" rx="${24*a}" ry="${11*a}" fill="#f6e7a8" stroke="#d9b84a" stroke-width="3" opacity="${a?.95:0}"/>`;
+  return DEFS+caps('Battery box, then circuit',['1. Hot glue on the base, at the back','2. Battery box in first','3. A little more hot glue','4. Circuit in: keys at the front'],stageOf(u,[0,.16,.46,.6]))+flatFront()+caseSVG({p:{front:[[0,0,0],0]},in:blob(3,11.4,g1)+blob(6,11.4,g1)+batt([0,-17*(1-b),0],b>0?1:0)+blob(3,6.5,g2)+blob(6,3,g2)+board3([0,-14*(1-c),0],c>0?1:0)+(c>.97?`<g><text x="${B(4.5,.2,0)[0]}" y="${B(4.5,-.9,0)[1]+26}" font-size="22" font-weight="700" fill="${INKC}" text-anchor="middle">keys stick out at the front</text></g>`:'')})}},
+ fix:{dur:11,draw:u=>{const s1=ph(u,.03,.2),n1=ph(u,.22,.46),s2=ph(u,.5,.66),n2=ph(u,.68,.92);
+  return DEFS+caps('Switch and variable resistor',['1. Switch through its hole, from inside','2. Washer and nut on from outside','3. Variable resistor through its hole','4. Washer and nut. Hold it inside!'],stageOf(u,[0,.22,.5,.68]))+caseSVG({p:{front:[[0,0,0],0]},in:batt()+board3(),out:throughPart('sw',-2.6*(1-s1),u>.2?1-n1:null,n1*14)+throughPart('vr',-2.6*(1-s2),u>.66?1-n2:null,n2*14)})}},
+ spk:{dur:10,draw:u=>{const w=ph(u,.04,.3),sd=ph(u,.36,.42),sp=ph(u,.5,.74),gr=ph(u,.78,.96),zc=7.05+4*(1-sp),rz=7.6+4*(1-gr),ring=(r,z,rs=1)=>[...Array(36)].map((_,i)=>B(4.5+r*Math.cos(i/36*6.283),8.6+r*rs*Math.sin(i/36*6.283),z));
+  const p0=B(4.5,8,1),p1=B(4.9,8.4,1+7.6*w),tw=(c,dx)=>`<path d="M${p0[0]+dx} ${p0[1]} Q${p0[0]+dx-30} ${(p0[1]+p1[1])/2} ${p1[0]+dx} ${p1[1]}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+  return DEFS+caps('Speaker on top',['1. Wire up through the hole, from below','2. Solder it back to the speaker wire','3. Speaker over the hole','4. Ring and grille on top'],stageOf(u,[0,.32,.5,.78]))+caseSVG({p:{front:[[0,0,0],0]},in:batt()+board3()+tw('#111',0)+tw('#e0762b',7),out:throughPart('sw',0,0,0)+throughPart('vr',0,0,0)+(u>.3&&u<.5?`<circle cx="${p1[0]+4}" cy="${p1[1]}" r="${10+8*sd}" fill="#ffc21a" opacity=".9"/><circle cx="${p1[0]+4}" cy="${p1[1]}" r="6" fill="#d7dbdf"/>`:'')
+   +`<g opacity="${Math.min(1,sp*3).toFixed(2)}">`+poly(ring(3.1,zc),'#2a2d31','stroke="#111" stroke-width="3"')+poly(ring(2.3,zc+.25),'#3b4046')+poly(ring(.9,zc+.45),'#17191c')+'</g>'
+   +`<g opacity="${Math.min(1,gr*3).toFixed(2)}">`+poly(ring(3.3,rz),ACR,`stroke="${EDGE}" stroke-width="4"`)+[...Array(14)].map((_,i)=>{const q=B(4.5+1.9*Math.cos(i*2.4)*((i%5+2)/6),8.6+1.9*Math.sin(i*2.4)*((i%5+2)/6),rz);return `<ellipse cx="${q[0]}" cy="${q[1]}" rx="6" ry="3.5" fill="rgba(60,10,45,.6)"/>`}).join('')+'</g>'})}},
+ front:{dur:7,draw:u=>{const k=ph(u,.12,.7);return DEFS+caps('Front cover on',['Slide it down between the resistors and the keys','No glue: you need to change the batteries'],u<.75?0:1)+caseSVG({p:{front:[[0,-3.5*(1-k),5*(1-k)],Math.min(1,.35+k)]},in:batt()+board3(),out:throughPart('sw',0,0,0)+throughPart('vr',0,0,0)+(k>.97?`<text x="${B(4.5,FY,0)[0]-150}" y="${B(0,FY,3)[1]}" font-size="21" font-weight="700" fill="${INKC}" text-anchor="end">resistors inside</text><text x="${B(4.5,0,0)[0]}" y="${B(4.5,-1.1,0)[1]+24}" font-size="21" font-weight="700" fill="${INKC}" text-anchor="middle">buttons outside</text>`:'')})}}
+};
 
 /* ---------- state ---------- */
 let st={i:0,done:[],parts:[],chk:[]};
@@ -269,6 +414,9 @@ function item(d){
   const cx=mx-dy/len*k,cy=my+dx/len*k,col={red:'#e0262b',black:'#111',green:'#3fae2a'}[d.col];
   const p=`M${a[0]} ${a[1]} Q${cx} ${cy} ${b[0]} ${b[1]}`;
   return `<path d="${p}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="12" stroke-linecap="round" transform="translate(2 3)"/><path d="${p}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.5" stroke-linecap="round" transform="translate(-1.5 -1.5)"/>`}
+ case 'fly':{const a=X(d.a),e=X(d.to),R=OX+23*P,far=parse(d.a).r<10,col='#3fae2a';   // a wire that leaves the board for the screw terminal
+  const b=d.loose?[R+(far?120:84),a[1]+(far?-40:34)]:[e[0]+27,e[1]],p=d.loose?`M${a[0]} ${a[1]} Q${(a[0]+b[0])/2} ${a[1]+(far?46:40)} ${b[0]} ${b[1]}`:`M${a[0]} ${a[1]} C${R+(far?170:70)} ${a[1]+(far?60:30)} ${R+(far?200:120)} ${e[1]+(far?10:26)} ${b[0]} ${b[1]}`;
+  return `<path d="${p}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="11" stroke-linecap="round" transform="translate(2 3)"/><path d="${p}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`+(d.loose?`<circle cx="${b[0]}" cy="${b[1]}" r="6" fill="#e59a45"/><text x="${b[0]+12}" y="${b[1]+6}" font-size="15" font-weight="700" fill="var(--mute)">loose end</text>`:'')}
  case 'kres':{const a=X(d.a),b=X(d.b),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)*180/Math.PI,bl=Math.min(74,len-34);
   return leg(a,b)+`<g transform="translate(${(a[0]+b[0])/2} ${(a[1]+b[1])/2}) rotate(${ang})"><g filter="url(#sh)"><rect x="${-bl/2}" y="-11" width="${bl}" height="22" rx="10" fill="#e9dca0"/></g>${[0,1,2,3].map(k=>`<rect x="${-bl/2+12+k*(bl-28)/3.6}" y="-11" width="5" height="22" fill="${['#c22','#c22','#111','#c9a227'][k]}"/>`).join('')}</g>`}
  case 'sw':{const hs=swHoles(d.c,d.r).map(X),a=hs[0],b=hs[3],cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;
@@ -302,13 +450,19 @@ function guides(holes,v){if(holes.length>4)return '';return holes.map(h=>{const 
  return L([x,OY-14],[x,y-16],'var(--hi)',2.5,'stroke-dasharray="4 6"')+L([OX-14,y],[x-16,y],'var(--hi)',2.5,'stroke-dasharray="4 6"')}).join('')}
 function bridgePath(hs,v){const pts=hs.map(h=>xy(h,v));return 'M'+pts.map(p=>p.join(' ')).join(' L')}
 
+let scn=null;
+function scnDraw(){$('board').innerHTML=SCN[scn.name].draw(Math.max(0,Math.min(1,scn.u)));$('tl').value=Math.round(Math.max(0,Math.min(1,scn.u))*1000);$('pp').textContent=scn.play?'Pause':'Play'}
+function scnTick(ts){if(!scn||!scn.play)return;const S=SCN[scn.name];if(scn.last!=null)scn.u+=(ts-scn.last)/1000/S.dur;scn.last=ts;if(scn.u>1+1.5/S.dur)scn.u=0;scnDraw();scn.raf=requestAnimationFrame(scnTick)}
+function scnPlay(on){if(!scn)return;scn.play=on;scn.last=null;cancelAnimationFrame(scn.raf);scnDraw();if(on)scn.raf=requestAnimationFrame(scnTick)}
 function render(){
  const s=STEPS[st.i],v=view,upto=showAll?STEPS.length:st.i+1;
- $('pic').hidden=!s.pic;$('board').hidden=!!s.pic;document.querySelector('.viewbar').hidden=!!s.pic;if(s.pic){$('pic').src=IMG[s.pic];$('pic').alt=s.title;return}
+ if(scn){cancelAnimationFrame(scn.raf);scn=null}
+ $('pic').hidden=!s.pic;$('board').hidden=!!s.pic;document.querySelector('.viewbar').hidden=!!(s.pic||s.scene);$('scrub').hidden=!s.scene;if(s.pic){$('pic').src=IMG[s.pic];$('pic').alt=s.title;return}
+ if(s.scene){$('board').setAttribute('viewBox','0 0 1135 760');scn={name:s.scene,u:0};scnPlay(!matchMedia('(prefers-reduced-motion:reduce)').matches);if(!scn.play){scn.u=1;scnDraw()}return}
  RBOT=s.stage==='Keyboard'||showAll?1:16;$('board').setAttribute('viewBox','0 0 1135 '+(RBOT===1?OY+29*P+60:600));
  let out=boardBase(v);
  if(v==='top'){
-  for(let k=0;k<upto;k++){const cur=k===st.i&&!showAll;for(const d of STEPS[k].draw)out+=`<g class="${cur?'':'old'}">${item(d)}</g>`}
+  for(let k=0;k<upto;k++){const cur=k===st.i&&!showAll;for(const d of STEPS[k].draw){if(d.loose&&upto>JOIN)continue;out+=`<g class="${cur?'':'old'}">${item(d)}</g>`}}
   if(!showAll&&s.holes){out+=guides(s.holes,v);s.holes.forEach(h=>out+=marker(h,v,(s.labels||{})[h],s.holes.length))}
  }else{
   // joints for every leg/wire end soldered so far
@@ -351,8 +505,8 @@ bat:'<rect x="18" y="10" width="28" height="18" rx="4" fill="#151515"/><circle c
 tw:'<path d="M2 20 C10 8 14 32 22 20 S34 8 42 20 S54 32 62 20" fill="none" stroke="#e0262b" stroke-width="3"/><path d="M2 20 C10 32 14 8 22 20 S34 32 42 20 S54 8 62 20" fill="none" stroke="#111" stroke-width="3"/>'};
 const CHECKS=['Every joint is shiny and shaped like a small volcano','No solder is joining chip legs that should be separate','The 10µF capacitor stripe is on the left (E18)','The chip holder notch points up','Speaker and battery clip: red and black in the right holes','Variable resistor has a wire on its middle leg'];
 const PRACT=['E26','M19','W21'];
-const KPARTS=[['5 resistors, all the same','res'],['5 push switches','sw'],['Green wire, about 6cm','wire'],['Bare wire or leg off-cuts for the long bridges','res']];
-const KCHECKS=['The 5 long bridges do not touch each other','The green wire at T3 is soldered into the rail along row 3','W18 is joined to W19, and V21 is joined to W21','There is a clear gap at W20','Every switch is pushed down flat'];
+const KPARTS=[['5 resistors, all the same','res'],['5 push switches','sw'],['Wire: one piece 6cm, one piece 10cm','wire'],['Bare wire or leg off-cuts for the long bridges','res']];
+const KCHECKS=['The 5 long bridges do not touch each other','Keyboard wire 2 at T3 is soldered into the rail along row 3','X17 is joined to W17','Both keyboard wires are screwed tight in the terminal, not soldered','Every switch is pushed down flat'];
 ICON.sw='<rect x="18" y="4" width="28" height="32" rx="4" fill="#9aa0a6"/><circle cx="32" cy="20" r="9" fill="#111"/><rect x="12" y="9" width="6" height="4" fill="#4a5058"/><rect x="46" y="9" width="6" height="4" fill="#4a5058"/><rect x="12" y="27" width="6" height="4" fill="#4a5058"/><rect x="46" y="27" width="6" height="4" fill="#4a5058"/>';
 
 function card(){
@@ -370,7 +524,7 @@ function card(){
   <p class="why">Tap any hole at any time to see its name.</p>`;
  }else if(s.kind==='check'){
   h+=`<p>Before your teacher checks, go through this list. Tap each one when you have checked it.</p><ul class="chk">${CHECKS.map((c,i)=>`<li><button data-chk="${i}" class="${st.chk.includes(i)?'on':''}">${c}</button></li>`).join('')}</ul>
-  <div class="tip"><strong>Take everything to your teacher</strong>Your board, variable resistor, speaker and battery clip. Your teacher will fit the chip, connect the variable resistor and test it with a battery.</div>`;
+  <div class="tip"><strong>Take everything to your teacher</strong>Your board, variable resistor, speaker and battery clip. Your teacher will fit the chip. Then you connect the variable resistor and test it.</div>`;
  }else if(s.kind==='kintro'){
   h+=`<p>Only when your teacher says. You are going to add a <b>5-note keyboard</b> in the empty bottom half of your board, rows 15 down to 1.</p>
   <p>Collect these first:</p><ul class="parts">${KPARTS.map(p=>`<li><button disabled style="opacity:1"><svg viewBox="0 0 64 40">${ICON[p[1]]}</svg>${p[0]}</button></li>`).join('')}</ul>
@@ -378,7 +532,7 @@ function card(){
   <div class="tip"><strong>The board now shows every row</strong>Row 30 is still at the top. The keyboard is in the bottom half.</div>`;
  }else if(s.kind==='kplay'){
   h+=`<p>Go through this list, then take your board to your teacher.</p><ul class="chk">${KCHECKS.map(c=>`<li><button disabled style="opacity:1">${c}</button></li>`).join('')}</ul>
-  <div class="tip"><strong>Keys and the variable resistor</strong>With the variable resistor unplugged, the circuit is silent until you press a key. With it plugged in, you hear a note all the time and the keys change it. The left-hand key plays the lowest note and the right-hand key plays the highest.</div>
+  <div class="tip"><strong>Keys and the variable resistor</strong>With only the keyboard wires in the terminal, the circuit is silent until you press a key. With the variable resistor in as well, you hear a note all the time and the keys change it. The left-hand key plays the lowest note and the right-hand key plays the highest.</div>
   <p class="why">No sound from one key? Check that key's two bridges. Every key the same note? Two of the long bridges are touching.</p>`;
  }else{
   if(s.holes&&!s.bridges.length)h+=`<div class="holes">${s.holes.map(x=>`<span class="hole"><b></b>${x}${(s.labels||{})[x]?` <small>${s.labels[x]}</small>`:''}</span>`).join('')}</div>`;
@@ -388,6 +542,7 @@ function card(){
   if(s.extra)h+=`<p>${s.extra}</p>`;
   if(s.tip)h+=`<div class="tip"><strong>${s.tip[0]}</strong>${s.tip[1]}</div>`;
   if(s.pic)h+=`<p class="why">Tap the picture to make it bigger.</p>`;
+  if(s.scene)h+=`<p class="why">Drag the slider under the animation to go through it at your own speed.</p>`;
   if(s.photos)h+=`<div class="photos">${s.photos.map(p=>`<img src="${IMG[p]}" alt="">`).join('')}</div><p class="why">Tap a picture to make it bigger.</p>`;
   if(s.view==='top'&&s.draw.length&&s.holes)h+=`<p class="why">Tip: tap <b>Underneath</b> to see where the legs come through when you turn the board over.</p>`;
  }
@@ -422,6 +577,7 @@ $('cardbody').onclick=e=>{const p=e.target.closest('[data-part]'),c=e.target.clo
  if(c){const i=+c.dataset.chk;st.chk=st.chk.includes(i)?st.chk.filter(x=>x!==i):[...st.chk,i];save();card()}
  if(im){$('zoomImg').src=im.src;$('zoom').classList.add('open')}};
 $('zoom').onclick=()=>$('zoom').classList.remove('open');
+$('pp').onclick=()=>{if(scn){if(!scn.play&&scn.u>=1)scn.u=0;scnPlay(!scn.play)}};$('rw').onclick=()=>{if(scn){scn.u=0;scnPlay(true)}};$('tl').oninput=()=>{if(scn){const v=$('tl').value/1000;scnPlay(false);scn.u=v;scnDraw()}};
 $('pic').onclick=()=>{$('zoomImg').src=$('pic').src;$('zoom').classList.add('open')};
 let ft;
 $('board').addEventListener('click',e=>{const t=e.target.closest('[data-h]');if(!t)return;const h=t.dataset.h;

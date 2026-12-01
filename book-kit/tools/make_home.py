@@ -55,12 +55,13 @@ ONE_OFFS = [
      ['Put it on the board at the start of a practical lesson and leave it running.',
       'It is a page for the board, not for students, so there is no student link.',
       'It needs the internet for its fonts; without it the page still works in a plain font.']),
-    ('page:christmas-cards', 'Christmas linkage cards', 'Year 10 · mechanical devices', 'One or two lessons',
-     'Students build a moving Christmas card: a bell crank that makes a star rise, or a push/pull linkage that makes two reindeer nod. The page is animated step-by-step instructions to follow on an iPad or the board.',
+    ('page:christmas-cards', 'Christmas mechanism cards', 'Year 10 · mechanical devices', 'One or two lessons',
+     'Students build a moving Christmas card. Seven designs: a bell crank (rising star), a push/pull linkage (nodding reindeer), a box fold, a V-fold, a slider, a lever and a wheel. The page is animated step-by-step instructions for each one, to follow on an iPad or the board.',
      ['Print the template PDFs at 100% on thin card (160 to 200 gsm). Each card also needs a folded A4 outer card.',
       'Rising star needs 3 split pins. Nodding reindeer needs 5.',
       'Students tap Next to see each step animate, or you can run “Play all” on the board.',
-      'The second PDF has five simpler mechanisms: box fold, V-fold, slider, lever and wheel.']),
+      'Presents and Tree need no pins. Sleigh needs glue only. Snowman needs 2 split pins and Wheel needs 1.',
+      'Sleigh, Snowman and Wheel have a slot or window to cut with a craft knife.']),
 ]
 # files to offer for download beside a 'page:' one-off (they live in the page's own folder)
 PAGE_FILES = {'christmas-cards': [('Christmas-card-linkages.pdf', 'Templates: bell crank and push/pull (PDF)'), ('Christmas-card-mechanisms.pdf', 'Templates: five simpler mechanisms (PDF)')]}

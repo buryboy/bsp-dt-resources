@@ -80,6 +80,12 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 .drawer .done .n{background:var(--grn);color:#fff}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:11;padding:16px}
 .zoom.open{display:grid}.zoom img{max-width:100%;max-height:100%;border-radius:10px}
+.diary{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:12;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}.diary.open{display:block}
+.dbox{max-width:760px;margin:0 auto;background:var(--panel,#fff);border-radius:18px;padding:20px 22px;overflow:visible}
+.dph{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px}.dph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
+.dtile{border:2px dashed var(--mute,#5d6862);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:150px;cursor:pointer}.dtile span{margin:auto;color:var(--mute,#5d6862);font-weight:700}
+.dq{display:block;margin:12px 0 0}.dq textarea{width:100%;margin-top:6px;font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;resize:vertical}
+.dent{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}.dent small{color:var(--mute,#5d6862)}
 /* svg */
 .pulse{animation:p 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes p{50%{transform:scale(1.35);opacity:.55}}
@@ -99,6 +105,7 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 <header>
  <h1>Sound circuit</h1>
  <div class="prog" id="prog" aria-hidden="true"></div>
+ <button class="ib" id="diaryBtn" type="button">Diary</button>
  <button class="ib" id="menuBtn" data-upd-before aria-label="All steps">All steps</button>
 </header>
 <main>
@@ -119,6 +126,7 @@ button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 </main>
 </div>
 <div class="drawer" id="drawer"><nav id="steplist" aria-label="Steps"></nav></div>
+<div class="diary" id="diary"><div class="dbox cardbody" id="dbox"></div></div>
 <div class="zoom" id="zoom"><img alt="" id="zoomImg"></div>
 
 <script>
@@ -561,8 +569,64 @@ function setView(v,anim=true){if(v===view)return;const b=$('board');
  const go=()=>{view=v;render()};
  if(!anim||matchMedia('(prefers-reduced-motion:reduce)').matches){go();return}
  b.classList.add('spin');setTimeout(()=>{go();b.classList.remove('spin')},440)}
-function goTo(i){st.i=Math.max(0,Math.min(STEPS.length-1,i));save();showAll=false;flash=null;
- const nv=STEPS[st.i].view;card();if(nv!==view)setView(nv);else render()}
+function goTo(i){i=Math.max(0,Math.min(STEPS.length-1,i));const g=gate(i);if(g>=0){pendingGo=i;i=Math.max(g,st.i)} // a diary stop comes first
+ st.i=i;save();showAll=false;flash=null;
+ const nv=STEPS[st.i].view;card();if(nv!==view)setView(nv);else render();if(g>=0)openDiary(g)}
+
+/* ---------- workshop diary: photos and three answers at set points, kept on this iPad ---------- */
+const WIRES_END=STEPS.map(x=>x.stage).lastIndexOf('Wires'), CPS=[];
+for(let i=WIRES_END;i<STEPS.length-1;i+=3)CPS.push(i);
+const dkey=c=>STEPS[c].title, dent=c=>st.diary[dkey(c)]||{};
+st.diary=st.diary||{};
+if(!st.diaryInit){CPS.filter(c=>c<st.i).slice(0,-1).forEach(c=>{st.diary[dkey(c)]={skip:true}});st.diaryInit=1;save()} // already further on: one catch-up entry, not all of them
+const DDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('bsp-circuit-diary',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dput=(k,v)=>DDB().then(db=>new Promise((res,rej)=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
+const dget=k=>DDB().then(db=>new Promise(res=>{const q=db.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null);
+const shrink=file=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))};im.onerror=rej;im.src=u});
+const DQ=[['good','What went well?'],['bad','What went badly, or was hard?'],['next','What will you do better in the next steps?']];
+const dlabels=c=>STEPS[c].stage==='Case'?['Your case','Another angle']:['Top of the board','Underneath'];
+const gate=target=>{if(target<=st.i)return -1;for(const c of CPS)if(c<target&&!dent(c).done&&!dent(c).skip)return c;return -1};
+let pendingGo=null,dcur=null;
+const esc=t=>String(t||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+async function openDiary(c){dcur=c;const e=dent(c),L=dlabels(c),ph=await Promise.all([0,1].map(i=>dget(dkey(c)+'|'+i)));
+ $('dbox').innerHTML=`<p class="kicker">Workshop diary</p><h2>Stop and record your work</h2><p>You have finished <b>${esc(STEPS[c].title)}</b> (step ${c+1}). Take two photos and answer three questions before you carry on.</p>
+ <div class="dph">${[0,1].map(i=>`<label class="dtile"><b>${L[i]}</b><img id="dim${i}" alt="" ${ph[i]?`src="${ph[i]}"`:'hidden'}><span id="dsp${i}" ${ph[i]?'hidden':''}>Tap to take a photo</span><input type="file" accept="image/*" capture="environment" data-ph="${i}" hidden></label>`).join('')}</div>
+ <p class="why">Photograph your work only: no faces. Photos stay on this iPad.</p>
+ ${DQ.map(([k,q])=>`<label class="dq"><b>${q}</b><textarea data-q="${k}" rows="2">${esc(e[k])}</textarea></label>`).join('')}
+ <p class="why" id="dmsg"></p><div class="nav" style="padding:12px 0 0;border:0"><button id="dclose" type="button">Back to my work</button><button class="go" id="dsave" type="button">Save and carry on</button></div>`;
+ $('diary').classList.add('open');dcheck()}
+async function dcheck(){const c=dcur;if(c==null)return false;const ph=await Promise.all([0,1].map(i=>dget(dkey(c)+'|'+i))),e=dent(c),miss=[];
+ if(!ph[0]||!ph[1])miss.push('two photos');DQ.forEach(([k])=>{if((e[k]||'').trim().length<8)miss.push(k)});
+ const t=miss.filter(m=>m!=='two photos').length;$('dmsg').textContent=miss.length?'Still to do: '+[miss.includes('two photos')?'two photos':'',t?t+' answer'+(t>1?'s':'')+' (a full sentence each)':''].filter(Boolean).join(' and ')+'.':'All done. Tap Save and carry on.';
+ $('dsave').disabled=!!miss.length;return !miss.length}
+$('dbox').addEventListener('change',async e=>{const i=e.target.dataset.ph;if(i==null||!e.target.files[0])return;try{const d=await shrink(e.target.files[0]);await dput(dkey(dcur)+'|'+i,d);$('dim'+i).src=d;$('dim'+i).hidden=false;$('dsp'+i).hidden=true}catch(x){$('dmsg').textContent='That photo did not save. Try again.'}dcheck()});
+$('dbox').addEventListener('input',e=>{const k=e.target.dataset.q;if(!k)return;const o=st.diary[dkey(dcur)]=dent(dcur);o[k]=e.target.value;delete o.skip;save();dcheck()});
+$('dbox').addEventListener('click',async e=>{const id=e.target.id;
+ if(id==='dclose'||id==='dvclose'){$('diary').classList.remove('open');dcur=null;pendingGo=null}
+ if(id==='dsave'&&await dcheck()){const o=st.diary[dkey(dcur)]=dent(dcur);o.done=true;o.when=o.when||Date.now();save();$('diary').classList.remove('open');const g=pendingGo;dcur=null;pendingGo=null;if(g!=null)goTo(g);else viewDiary()}
+ const ed=e.target.closest('[data-edit]');if(ed){pendingGo=null;openDiary(+ed.dataset.edit)}
+ if(id==='dexport')exportDiary(e.target)});
+const dwhen=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+async function viewDiary(){dcur=null;const done=CPS.filter(c=>dent(c).done);let h=`<p class="kicker">Workshop diary</p><h2>My diary</h2>`;
+ if(!done.length)h+=`<p>Nothing here yet. Your first diary stop comes after <b>${esc(STEPS[CPS[0]].title)}</b>, then after every three steps.</p>`;
+ for(const c of done){const e=dent(c),ph=await Promise.all([0,1].map(i=>dget(dkey(c)+'|'+i)));
+  h+=`<div class="dent"><b>After step ${c+1}: ${esc(STEPS[c].title)}</b> <small>${dwhen(e.when)}</small><div class="dph">${ph.map(p=>p?`<img src="${p}" alt="">`:'').join('')}</div>${DQ.map(([k,q])=>`<p><b>${q}</b><br>${esc(e[k])}</p>`).join('')}<button class="ib" type="button" data-edit="${c}">Change this entry</button></div>`}
+ h+=`<div class="nav" style="padding:12px 0 0;border:0"><button id="dvclose" type="button">Close</button><button class="go" id="dexport" type="button" ${done.length?'':'disabled'}>Save my diary as a picture</button></div><p class="why">Save the picture, then hand it in on Showbie.</p>`;
+ $('dbox').innerHTML=h;$('diary').classList.add('open')}
+async function exportDiary(btn){btn.disabled=true;btn.textContent='Making the picture…';
+ const done=CPS.filter(c=>dent(c).done),W=1200,cv=document.createElement('canvas'),x=cv.getContext('2d'),F='"Atkinson Hyperlegible",Lexend,system-ui,sans-serif';
+ const wrap=(t,w)=>{const out=[];String(t||'').split(/\n/).forEach(par=>{let line='';par.split(/\s+/).forEach(wd=>{const tr=line?line+' '+wd:wd;if(x.measureText(tr).width>w&&line){out.push(line);line=wd}else line=tr});out.push(line)});return out};
+ const load=s=>new Promise(r=>{if(!s)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s});
+ const blocks=[];x.font='24px '+F;for(const c of done){const e=dent(c),ims=await Promise.all([0,1].map(i=>dget(dkey(c)+'|'+i).then(load))),txt=DQ.map(([k,q])=>[q,wrap(e[k],W-80)]);blocks.push({c,e,ims,txt,h:70+420+20+txt.reduce((a,t)=>a+34+t[1].length*32+14,0)+30})}
+ cv.width=W;cv.height=Math.min(15000,110+blocks.reduce((a,b)=>a+b.h,0));x.fillStyle='#fff';x.fillRect(0,0,W,cv.height);x.fillStyle='#141b22';x.font='700 40px '+F;x.fillText('Sound circuit: workshop diary',40,62);x.font='20px '+F;x.fillStyle='#5d6862';x.fillText('Saved '+dwhen(Date.now()),40,92);
+ let y=120;for(const b of blocks){x.fillStyle='#eef1ec';x.fillRect(24,y-6,W-48,b.h-16);x.fillStyle='#141b22';x.font='700 28px '+F;x.fillText('After step '+(b.c+1)+': '+STEPS[b.c].title,40,y+34);x.font='20px '+F;x.fillStyle='#5d6862';x.fillText(dwhen(b.e.when),W-40-x.measureText(dwhen(b.e.when)).width,y+34);
+  b.ims.forEach((im,i)=>{if(!im)return;const bw=550,bh=420,k=Math.max(bw/im.width,bh/im.height),sw=bw/k,sh=bh/k;x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,40+i*570,y+56,bw,bh)});
+  let ty=y+56+420+38;b.txt.forEach(([q,lines])=>{x.fillStyle='#141b22';x.font='700 24px '+F;x.fillText(q,40,ty);ty+=34;x.font='24px '+F;lines.forEach(l=>{x.fillText(l,40,ty);ty+=32});ty+=14});y+=b.h}
+ cv.toBlob(async blob=>{const f=new File([blob],'sound-circuit-diary.jpg',{type:'image/jpeg'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Workshop diary'})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}catch(e){}
+  btn.disabled=false;btn.textContent='Save my diary as a picture'},'image/jpeg',.85)}
+$('diaryBtn').onclick=()=>viewDiary();
+window.__d={CPS,gate,dent,dput,dkey};
 
 /* ---------- events ---------- */
 $('next').onclick=()=>{if(!st.done.includes(st.i))st.done.push(st.i);if(st.i<STEPS.length-1)goTo(st.i+1);else{save();card()}};
@@ -589,7 +653,7 @@ let sx=null,sy=null;
 $('cardbody').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 $('cardbody').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
  if(Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*2){dx<0?$('next').click():goTo(st.i-1)}sx=null},{passive:true});
-document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')goTo(st.i-1);if(e.key==='Escape'){$('drawer').classList.remove('open');$('zoom').classList.remove('open')}});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||$('diary').classList.contains('open'))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')goTo(st.i-1);if(e.key==='Escape'){$('drawer').classList.remove('open');$('zoom').classList.remove('open')}});
 
 card();render();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}

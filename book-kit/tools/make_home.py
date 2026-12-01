@@ -77,6 +77,21 @@ PAGE_OPEN = {'bridge-lab': 'Open the Bridge lab'}
 WB.update({o[0]: (o[0], o[1], 'one-off', o[2]) for o in ONE_OFFS if ':' not in o[0]})
 NEA_GCSE = [('a', 'Identifying & investigating design possibilities'), ('b', 'Producing a design brief & specification'), ('c', 'Generating design ideas'), ('d', 'Developing design ideas'), ('e', 'Realising design ideas'), ('f', 'Analysing & evaluating')]
 NEA_ALEVEL = [(1, 'Identification & investigation of a design possibility'), (2, 'Investigation of needs & research'), (3, 'Specification'), (4, 'Design ideas'), (5, 'Development of design ideas'), (6, 'Final design solution'), (7, 'Review of development & final design'), (8, 'Communication of design ideas'), (9, 'Tools & equipment'), (10, 'Quality & accuracy'), (11, 'Testing & evaluation')]
+# year-group apps: one page per year that students add to their Home Screen once. It lists only what that year needs.
+# an entry is a workbook folder, or ('page', path, title, small print) for a plain page at the top of the site
+GCSE_BOOKS = ['smart-modern-composite', 'systems-electronics', 'levers-linkages', 'cams-gears-pulleys', 'material-properties', 'papers-boards', 'woods-and-timbers', 'metals-alloys', 'polymers', 'textiles']
+YEARS = {
+    7: [('page', 'bridge-lab', 'Bridge lab', 'Bridge Challenge · design it, load it, improve it')],
+    8: ['ks3-electronics', 'circuit-build'],
+    9: ['tin-can-lamp'],
+    10: GCSE_BOOKS + ['nea-practice', 'smart-materials-challenge', ('page', 'christmas-cards', 'Christmas mechanism cards', 'Animated build instructions')],
+    11: ['gcse-revision'] + GCSE_BOOKS,
+    12: ['grooved-pine', 'nea-alevel', 'alevel-revision'],
+    13: ['alevel-revision', 'critical-path', 'nea-alevel'],
+}
+YEAR_TOOLS = ['heic-to-jpeg', 'drawing-to-svg']
+YEAR_COL = {7: '#1e5c3a', 8: '#8f3d22', 9: '#2456a6', 10: '#6b3fa0', 11: '#b3261e', 12: '#0f6b74', 13: '#3a4048'}
+
 STAGES = [('ks3', 'Key Stage 3', 'Years 7 to 9'), ('ks4', 'Key Stage 4', 'GCSE · AQA Design & Technology 8552'), ('ks5', 'Key Stage 5', 'A level · Edexcel Design & Technology (Product Design)'), ('tools', 'Tools', 'Small apps that run on your iPad. Nothing is uploaded.')]
 
 
@@ -104,6 +119,73 @@ def wb_card(folder, up, note=''):
     return (f'<a class="wb" href="{up}{f}/ipad/"><img src="{up}book-kit/icons/{f}-192.png" alt="">'
             f'<span><b>{E(t)}</b><small>{E(note or spec)}</small></span></a>')
 
+
+def year_apps():
+    """ipad-home/y7 ... y13: the page, its Home Screen details, an offline cache and icons."""
+    import hashlib
+    for y, items in YEARS.items():
+        d = HOME / f'y{y}'; d.mkdir(exist_ok=True)
+        col = YEAR_COL[y]
+        for n in (180, 192, 512):
+            if (d / f'icon-{n}.png').exists():
+                continue   # icons are kept in the repo, so the site build does not need the drawing library
+            from PIL import Image, ImageDraw, ImageFont
+            font = lambda k: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', k)
+            im = Image.new('RGB', (n, n), col); dr = ImageDraw.Draw(im)
+            dr.text((n / 2, n * .30), 'D&T', font=font(int(n * .2)), fill='#ffffff', anchor='mm')
+            dr.text((n / 2, n * .62), f'Y{y}', font=font(int(n * .4)), fill='#ffffff', anchor='mm')
+            im.save(d / f'icon-{n}.png')
+        files = ['./', 'index.html', 'app.webmanifest', '../site.css', '../fonts/lexend.css', '../fonts/files/lexend-latin-wght-normal.woff2', 'icon-180.png', 'icon-192.png']
+
+        def card(it):
+            if isinstance(it, str):
+                f, t, _, spec = WB[it]; files.append(f'../book-kit/icons/{f}-192.png')
+                return f'<a class="wb" href="../{f}/ipad/"><img src="../book-kit/icons/{f}-192.png" alt=""><span><b>{E(t)}</b><small>{E(spec)}</small></span></a>'
+            _, path, t, small = it
+            return (f'<a class="wb" href="../{path}/"><span style="flex:none;width:64px;height:64px;border-radius:14px;background:{col};color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px">{E(t[0])}</span>'
+                    f'<span><b>{E(t)}</b><small>{E(small)}</small></span></a>')
+        body = f'''<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>D&amp;T Year {y}</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="D&amp;T Year {y}"><meta name="theme-color" content="{col}">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="../site.css">
+<style>header{{background:{col}}}#install{{background:#fff7dc;border:1px solid #e6cf7a;border-radius:14px;padding:14px 16px;margin:0 0 18px}}#install ol{{margin:8px 0 0;padding-left:22px}}#install li{{margin:4px 0}}.standalone #install{{display:none}}.keep{{color:#5d6862;font-size:15px}}</style>
+</head><body>
+<header><div class="in"><span class="brand">THE BRITISH SCHOOL OF PARIS</span><nav><b>Design &amp; Technology · Year {y}</b></nav></div></header>
+<main>
+<div id="install"><b>Put this on your Home Screen first</b>
+<ol><li>Tap the <b>Share</b> button (the square with an arrow) in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Close Safari and open <b>D&amp;T Year {y}</b> from your Home Screen.</li></ol>
+<p class="keep" style="margin:8px 0 0">Always open your workbooks from that icon. Your work is saved inside it, on this iPad.</p></div>
+<h1>Year {y}</h1>
+<section><h2>Your workbooks</h2><div class="wbs">{''.join(card(i) for i in items)}</div></section>
+<section><h2>Tools</h2><div class="wbs">{''.join(card(i) for i in YEAR_TOOLS)}</div></section>
+<p class="keep">Inside a workbook, tap the green Home tab on the left edge to come back here. New workbooks appear here by themselves when your teacher adds them.</p>
+</main>
+<footer>No sign-in and nothing is collected. Your answers stay on your own iPad.</footer>
+<script>
+try{{localStorage.setItem('bsp-dt-hub',new URL('./',location.href).pathname)}}catch(e){{}}
+if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('standalone');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){{}});
+</script>
+</body></html>
+'''
+        (d / 'index.html').write_text(body)
+        (d / 'app.webmanifest').write_text(json.dumps({'name': f'D&T Year {y} · BSP', 'short_name': f'D&T Year {y}', 'start_url': './', 'scope': '../', 'display': 'standalone', 'background_color': '#eef1ec', 'theme_color': col,
+                                                      'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}]}, indent=1))
+        h = hashlib.sha1((body + json.dumps(files)).encode()).hexdigest()[:12]
+        (d / 'sw.js').write_text(f"""// Offline copy of the Year {y} menu. The page is always fetched fresh when there is internet, so new workbooks appear.
+const CACHE = 'dt-year-{y}-{h}';
+const FILES = {json.dumps(sorted(set(files)))};
+self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {{}})))).then(() => self.skipWaiting())); }});
+self.addEventListener('activate', (e) => {{ e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('dt-year-{y}-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); }});
+self.addEventListener('fetch', (e) => {{
+  const r = e.request; if (r.method !== 'GET') return;
+  if (r.mode === 'navigate') {{ e.respondWith(fetch(r).then((res) => {{ const cp = res.clone(); caches.open(CACHE).then((c) => c.put('./', cp)); return res; }}).catch(() => caches.match('./'))); return; }}
+  e.respondWith(caches.match(r, {{ ignoreVary: true }}).then((hit) => hit || fetch(r)));
+}});
+""")
 
 def main():
     data = json.loads((HOME / 'data.json').read_text())
@@ -167,6 +249,8 @@ def main():
              + '</div><div class="wbs" style="margin-top:12px">' + wb_card('nea-alevel', '../../', 'NEA practice workbook') + wb_card('grooved-pine', '../../', 'Y12 project booklet · grids 1–4, with hints') + wb_card('critical-path', '../../', 'Y13 revision · topic 12.2, uses your own NEA') + wb_card('alevel-revision', '../../', 'Paper 1 revision app · topic booklets, self-check, revision list to email') + '</div>'
              '<div class="spec" style="margin-top:12px"><a class="row" href="self-check-tally.html"><span class="code">Tally</span><span class="t"><b>Self-check tally</b><small>Paste the students\' emailed lists to see which topics the class finds hardest</small></span><span class="go">›</span></a></div>' + '<p class="soon">More A level resources to come.</p></section>')
     b.append('<section id="tools"><h2>Tools</h2><p class="sub">Small apps that run on the iPad or a computer. Nothing is uploaded and no AI is used.</p><div class="wbs">' + wb_card('heic-to-jpeg', '../../', 'Turn HEIC photos into ordinary JPEGs') + wb_card('drawing-to-svg', '../../', 'Black and red pen drawing to SVG for the laser or vinyl cutter') + '</div></section>')
+    b.append('<section id="years"><h2>Year group apps</h2><p class="sub">One app per year. Students add it to their Home Screen once, then open every workbook from inside it. Send them the link on Showbie.</p><div class="spec">'
+             + ''.join('<a class="row" href="../../y%d/"><span class="code">Y%d</span><span class="t"><b>Year %d app</b><small>https://dt.bsphosted.fr/y%d/ · %s</small></span></a>' % (y, y, y, y, E(', '.join((WB[i][1] if isinstance(i, str) else i[2]) for i in items))) for y, items in YEARS.items()) + '</div></section>')
     b.append('<section id="one-off"><h2>One-off lessons</h2><p class="sub">Single lessons and design tasks that are not part of a unit, kept here to use again.</p><div class="spec"><a class="row" href="one-off/"><span class="code">%d</span><span class="t"><b>One-off lessons</b><small>%s</small></span></a></div></section>' % (len(ONE_OFFS), E(', '.join(o[1] for o in ONE_OFFS))))
     page('teacher/dt/index.html', 'Design & Technology', [('Home', ''), ('Teachers', 'teacher/')], ''.join(b), 2)
     # teacher: one-off lessons (student pages that are not on the home page; the teacher shares the link)
@@ -192,6 +276,8 @@ def main():
     oo.append("<script>document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;var u=b.getAttribute('data-copy');function ok(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy link'},1800)}"
               "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){b.textContent='Select the link and copy it'})}else{b.textContent='Select the link and copy it'}});</script>")
     page('teacher/dt/one-off/index.html', 'One-off lessons', [('Home', ''), ('Teachers', 'teacher/'), ('Design & Technology', 'teacher/dt/')], ''.join(oo), 3)
+
+    year_apps()
 
     # teacher: self-check tally (adds up students' emailed revision lists; nothing stored)
     import re

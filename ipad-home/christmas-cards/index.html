@@ -279,4 +279,12 @@ function stopAuto() { clearInterval(auto); auto = null; $('#auto').classList.rem
 $('#auto').onclick = () => { if (auto) return stopAuto(); $('#auto').classList.add('on'); $('#auto').textContent = 'Stop'; if (step === card.steps.length - 1) show(0, true); auto = setInterval(() => { if (step === card.steps.length - 1) return stopAuto(); fwd(); }, 7000); };
 document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === ' ') { stopAuto(); fwd(); } if (e.key === 'ArrowLeft' && step > 0) { stopAuto(); show(step - 1); } });
 open(0); window.__c = { open, show };
+</script><script>
+(function(){try{var h=localStorage.getItem('bsp-dt-hub');if(!h||document.getElementById('hubHome'))return;
+  if(!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)))return;
+  var a=document.createElement('a');a.id='hubHome';a.href=h;a.setAttribute('aria-label','Back to my D&T apps');
+  a.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>';
+  a.style.cssText='position:fixed;left:0;top:50%;margin-top:-26px;z-index:2147483000;width:40px;height:52px;border-radius:0 14px 14px 0;background:#1e5c3a;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35);opacity:.92;-webkit-tap-highlight-color:transparent';
+  a.addEventListener('click',function(){try{if(window.Book&&Book.saveNow)Book.saveNow()}catch(e){}});
+  var add=function(){(document.body||document.documentElement).appendChild(a)};if(document.body)add();else document.addEventListener('DOMContentLoaded',add)}catch(e){}})();
 </script></body></html>

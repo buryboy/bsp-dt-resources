@@ -1,0 +1,90 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Winter Wonderland hand-in</title>
+<style>
+/*FONTS*/
+:root{--navy:#173a5e;--ice:#e8f3fb;--ink:#16263a;--soft:#5b6b7c;--red:#c0392b;--green:#1d6b27;--line:rgba(23,58,94,.18)}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:400 18px/1.45 Lexend,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--ice);-webkit-text-size-adjust:100%}
+header{background:var(--navy);color:#fff;padding:26px 20px 30px;position:relative;overflow:hidden}
+header:before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,#fff 0 2px,transparent 3px),radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle,#fff 0 3px,transparent 4px);background-size:90px 90px,60px 70px,150px 130px;background-position:10px 14px,40px 50px,80px 20px;opacity:.35}
+header>*{position:relative}header small{letter-spacing:.14em;font-weight:600;opacity:.85;font-size:13px}header h1{margin:6px 0 4px;font-size:34px;line-height:1.1}header p{margin:0;opacity:.9}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+.card{background:#fff;border-radius:18px;padding:18px 20px;margin:0 0 16px;box-shadow:0 2px 10px rgba(23,58,94,.08)}
+.card h2{margin:0 0 4px;font-size:22px;color:var(--navy);display:flex;gap:10px;align-items:center}.card h2 i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-style:normal;font-size:17px;display:grid;place-items:center}
+.card p.hint{margin:2px 0 12px;color:var(--soft);font-size:16px}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:12px}label b{display:block;font-size:15px;margin-bottom:5px}
+input[type=text],textarea{width:100%;font:inherit;padding:11px 13px;border-radius:12px;border:2px solid var(--line);background:#fbfdff;color:inherit}textarea{resize:vertical;min-height:96px}input:focus,textarea:focus{outline:none;border-color:var(--navy)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tile{position:relative;border:2px dashed #9db3c8;border-radius:16px;aspect-ratio:4/3;display:grid;place-items:center;text-align:center;padding:8px;cursor:pointer;overflow:hidden;background:#f5fafe;color:var(--soft);font-weight:600;font-size:15px}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tile.has{border-style:solid;border-color:var(--navy)}.tile em{position:absolute;left:8px;top:8px;background:rgba(23,58,94,.85);color:#fff;font-style:normal;font-size:12px;padding:3px 8px;border-radius:999px;z-index:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.chip{font-family:inherit;font-weight:600;font-size:16px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;color:var(--ink);cursor:pointer}.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.www h2 i{background:var(--green)}.ebi h2 i{background:#b7791f}
+.count{font-size:13px;color:var(--soft);text-align:right;margin-top:3px}
+#todo{margin:0 0 12px;padding:0;list-style:none}#todo li{padding:3px 0 3px 30px;position:relative;font-size:16px}#todo li:before{content:"";position:absolute;left:2px;top:6px;width:18px;height:18px;border-radius:50%;border:2px solid #9db3c8}#todo li.ok{color:var(--green)}#todo li.ok:before{background:var(--green);border-color:var(--green);box-shadow:inset 0 0 0 3px #fff}
+.go{width:100%;font-family:inherit;font-weight:700;font-size:22px;padding:18px;border:0;border-radius:16px;background:var(--green);color:#fff;cursor:pointer}.go:disabled{background:#a9b6c2}
+#after{display:none;margin-top:14px;background:#eef9ef;border:2px solid var(--green);border-radius:14px;padding:14px 16px}#after.show{display:block}#after ol{margin:6px 0 0;padding-left:22px}
+.saved{font-size:14px;color:var(--soft);text-align:center;margin-top:10px}
+@media (max-width:640px){.two{grid-template-columns:1fr}.photos{grid-template-columns:1fr 1fr}header h1{font-size:27px}}
+</style></head><body>
+<header><small>YEAR 7 · DESIGN &amp; TECHNOLOGY</small><h1>Winter Wonderland</h1><p>Workshop diary and hand-in</p></header>
+<main>
+ <div class="card"><h2><i>1</i>About you</h2><p class="hint">This only goes on your hand-in sheet. It stays on this iPad.</p>
+  <div class="two"><label><b>First name</b><input type="text" id="name" autocomplete="off" maxlength="30"></label><label><b>Class</b><input type="text" id="cls" autocomplete="off" maxlength="8" placeholder="7…"></label></div></div>
+ <div class="card"><h2><i>2</i>My work so far</h2><p class="hint">Take a photo of your Winter Wonderland piece. Your work only: no faces. One photo is enough, three is better.</p>
+  <div class="photos" id="photos"></div></div>
+ <div class="card"><h2><i>3</i>What I have done</h2><p class="hint">Tap everything you have used so far.</p>
+  <div class="chips" id="chips"></div>
+  <label><b>Explain what you have made and how you made it.</b><textarea id="done" placeholder="I designed… I cut… Then I decorated it with…"></textarea></label><div class="count" id="c-done"></div></div>
+ <div class="card www"><h2><i>✓</i>What went well</h2><p class="hint">What are you most pleased with? Why?</p><textarea id="www"></textarea><div class="count" id="c-www"></div></div>
+ <div class="card ebi"><h2><i>+</i>Even better if</h2><p class="hint">What would make your work even better? What will you do next lesson?</p><textarea id="ebi"></textarea><div class="count" id="c-ebi"></div></div>
+ <div class="card"><h2><i>4</i>Hand it in</h2>
+  <ul id="todo"></ul>
+  <button class="go" id="go" type="button" disabled>Make my hand-in sheet</button>
+  <div id="after"><b>Nearly there</b><ol><li>A list pops up. Tap <b>Showbie</b> and choose this assignment.</li><li>Cannot see Showbie? Tap <b>Save to Files</b>, then add the file in Showbie.</li></ol><p style="margin:8px 0 0">Changed something? Just tap the green button again.</p></div>
+  <p class="saved">Your writing and photos save by themselves on this iPad. Nothing is sent anywhere until you hand in on Showbie.</p></div>
+</main>
+<script>
+/*LIBS*/
+</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), KEY='bsp-winter-wonderland-y7', USED=['Plywood shapes','Scroll saw or coping saw','Sandpaper','Paint pens','Paint','Glue','Beads','Something else'], SLOTS=['My whole piece','A close-up','Another view (if you like)'];
+let S={name:'',cls:'',done:'',www:'',ebi:'',used:[]};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const DB=()=>new Promise((res,rej)=>{const r=indexedDB.open(KEY,1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const put=(k,v)=>DB().then(db=>new Promise((res,rej)=>{const t=db.transaction('p','readwrite');v==null?t.objectStore('p').delete(k):t.objectStore('p').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
+const get=k=>DB().then(db=>new Promise(res=>{const q=db.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})).catch(()=>null);
+const shrink=file=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res({d:c.toDataURL('image/jpeg',.8),w:c.width,h:c.height})};im.onerror=rej;im.src=u});
+let P=[null,null,null];
+function drawPhotos(){$('#photos').innerHTML=SLOTS.map((t,i)=>`<label class="tile${P[i]?' has':''}">${P[i]?`<em>${t}</em><img src="${P[i].d}" alt="">`:`<span>📷<br>${t}</span>`}<input type="file" accept="image/*" capture="environment" data-i="${i}" hidden></label>`).join('')}
+$('#photos').addEventListener('change',async e=>{const i=e.target.dataset.i;if(i==null||!e.target.files[0])return;try{P[i]=await shrink(e.target.files[0]);await put(+i,P[i])}catch(x){alertMsg('That photo did not save. Try again.')}drawPhotos();check()});
+function drawChips(){$('#chips').innerHTML=USED.map(u=>`<button type="button" class="chip${S.used.includes(u)?' on':''}" data-u="${u}">${u}</button>`).join('')}
+$('#chips').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=b.dataset.u;S.used=S.used.includes(u)?S.used.filter(x=>x!==u):[...S.used,u];save();drawChips()};
+const words=t=>(t.trim().match(/\S+/g)||[]).length, NEED={done:15,www:8,ebi:8};
+['name','cls','done','www','ebi'].forEach(k=>{const el=$('#'+k);el.value=S[k]||'';el.addEventListener('input',()=>{S[k]=el.value;save();check()})});
+function alertMsg(t){const a=$('#after');a.classList.add('show');a.innerHTML='<b>'+t+'</b>'}
+function check(){const items=[[S.name.trim().length>1,'Your first name'],[S.cls.trim().length>0,'Your class'],[!!P[0]||!!P[1]||!!P[2],'At least one photo'],[words(S.done)>=NEED.done,'What I have done: at least '+NEED.done+' words'],[words(S.www)>=NEED.www,'What went well: at least '+NEED.www+' words'],[words(S.ebi)>=NEED.ebi,'Even better if: at least '+NEED.ebi+' words']];
+ $('#todo').innerHTML=items.map(([ok,t])=>`<li class="${ok?'ok':''}">${t}</li>`).join('');Object.keys(NEED).forEach(k=>{$('#c-'+k).textContent=words(S[k])+' word'+(words(S[k])===1?'':'s')});
+ const all=items.every(x=>x[0]);$('#go').disabled=!all;return all}
+function makePDF(){const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16,TW=W-2*M;let y=0;
+ const head=()=>{pdf.setFillColor(23,58,94);pdf.rect(0,0,W,30,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(20);pdf.text('Winter Wonderland: workshop diary',M,14);pdf.setFont('helvetica','normal');pdf.setFontSize(11);pdf.text('Year 7 Design & Technology hand-in',M,22);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(13);pdf.text(S.name.trim()+'  ·  '+S.cls.trim(),W-M,14,{align:'right'});pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.text(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),W-M,22,{align:'right'});y=40};
+ const room=h=>{if(y+h>283){pdf.addPage();head()}};
+ const title=(t,rgb)=>{room(22);pdf.setFillColor(...rgb);pdf.roundedRect(M,y-5,TW,8.5,2,2,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text(t,M+3,y+1);y+=10;pdf.setTextColor(22,38,58)};
+ const para=t=>{pdf.setFont('helvetica','normal');pdf.setFontSize(11.5);pdf.splitTextToSize(t.trim()||'-',TW-4).forEach(l=>{room(6);pdf.text(l,M+2,y);y+=5.7});y+=5};
+ head();
+ const ph=P.filter(Boolean);if(ph.length){const gap=5,bw=(TW-gap*(ph.length-1))/ph.length,bh=ph.length===1?95:ph.length===2?66:48;ph.forEach((p,i)=>{const k=Math.min(bw/p.w,bh/p.h),w=p.w*k,h=p.h*k,x=M+i*(bw+gap)+(bw-w)/2;pdf.setFillColor(238,243,248);pdf.roundedRect(M+i*(bw+gap),y,bw,bh,2,2,'F');pdf.addImage(p.d,'JPEG',x,y+(bh-h)/2,w,h,undefined,'FAST')});y+=bh+11}
+ title('What I have done',[23,58,94]);if(S.used.length){pdf.setFont('helvetica','bold');pdf.setFontSize(10.5);pdf.splitTextToSize('I used: '+S.used.join(', ').toLowerCase(),TW-4).forEach(l=>{pdf.text(l,M+2,y);y+=5.4});y+=1.5}para(S.done);
+ title('What went well',[29,107,39]);para(S.www);title('Even better if',[183,121,31]);para(S.ebi);
+ const n=pdf.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFontSize(9);pdf.setTextColor(120);pdf.text('Page '+i+' of '+n,W-M,291,{align:'right'})}
+ return pdf}
+$('#go').onclick=async()=>{if(!check())return;const b=$('#go');b.disabled=true;b.textContent='Making your sheet…';
+ try{const pdf=makePDF(),fn='Winter-Wonderland-'+S.name.trim().replace(/[^\p{L}\p{N}]+/gu,'-')+'-'+S.cls.trim().replace(/[^\p{L}\p{N}]+/gu,'')+'.pdf',file=new File([pdf.output('blob')],fn,{type:'application/pdf'});
+  $('#after').innerHTML='<b>Nearly there</b><ol><li>A list pops up. Tap <b>Showbie</b> and choose this assignment.</li><li>Cannot see Showbie? Tap <b>Save to Files</b>, then add the file in Showbie.</li></ol><p style="margin:8px 0 0">Changed something? Just tap the green button again.</p>';$('#after').classList.add('show');
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Winter Wonderland hand-in'})}catch(e){}}else pdf.save(fn);
+ }catch(e){alertMsg('Something went wrong making the sheet. Tell your teacher.')}
+ b.disabled=false;b.textContent='Make my hand-in sheet again'};
+(async()=>{for(let i=0;i<3;i++)P[i]=await get(i);drawPhotos();drawChips();check()})();drawPhotos();drawChips();check();
+window.__w={S:()=>S,makePDF,P:()=>P};
+</script>
+</body></html>

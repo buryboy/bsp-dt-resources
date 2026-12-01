@@ -1,6 +1,6 @@
 // Offline copy of the Year 7 menu. The page is always fetched fresh when there is internet, so new workbooks appear.
-const CACHE = 'dt-year-7-c396519f0d06';
-const FILES = ["../book-kit/icons/drawing-to-svg-192.png", "../book-kit/icons/heic-to-jpeg-192.png", "../fonts/files/lexend-latin-wght-normal.woff2", "../fonts/lexend.css", "../site.css", "./", "app.webmanifest", "icon-180.png", "icon-192.png", "index.html"];
+const CACHE = 'dt-year-7-8d4dce040123';
+const FILES = ["../book-kit/icons/drawing-to-svg-192.png", "../book-kit/icons/heic-to-jpeg-192.png", "../book-kit/icons/winter-wonderland-192.png", "../fonts/files/lexend-latin-wght-normal.woff2", "../fonts/lexend.css", "../site.css", "./", "app.webmanifest", "icon-180.png", "icon-192.png", "index.html", "mr-porter/"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('dt-year-7-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

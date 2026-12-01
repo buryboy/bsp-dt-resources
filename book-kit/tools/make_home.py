@@ -50,6 +50,13 @@ ONE_OFFS = [
       '20 minutes: sketch the design on the page, then say where each smart material goes, what sets it off and what it does.',
       'Homework: a 4-mark question on why a smart material beats a normal one.',
       'Students save the page as a PDF and hand it in on Showbie. Nothing is sent from the page.']),
+    ('winter-wonderland', 'Year 7 Winter Wonderland hand-in', 'Year 7 · plywood Winter Wonderland project', 'About 20 minutes',
+     'A short workshop diary. Students photograph their work so far, say what they have done, write a what went well and an even better if, then make a one or two page PDF to hand in on Showbie.',
+     ['Students open it from the Year 7 app: Year 7, then Mr Porter.',
+      'They type a first name and class, take one to three photos, tick what they have used and write three short answers.',
+      'The hand-in button only wakes up when everything is filled in: 15 words for what they did, 8 each for the other two.',
+      'It makes a PDF and opens the iPad share list. They tap Showbie, or Save to Files and then add it in Showbie.',
+      'The name and class only go onto the PDF. Nothing is sent from the page, and the camera needs no permission pop-up.']),
     ('board:year7-making-steps', 'Year 7: today\'s making steps', 'Year 7 · practical lesson', 'On the board for the whole lesson',
      'A board page that cycles through six cards: cut the base, smooth the edges, colour the backboard, cut extra pieces, plan the acrylic pieces, stay safe.',
      ['Put it on the board at the start of a practical lesson and leave it running.',
@@ -78,10 +85,12 @@ WB.update({o[0]: (o[0], o[1], 'one-off', o[2]) for o in ONE_OFFS if ':' not in o
 NEA_GCSE = [('a', 'Identifying & investigating design possibilities'), ('b', 'Producing a design brief & specification'), ('c', 'Generating design ideas'), ('d', 'Developing design ideas'), ('e', 'Realising design ideas'), ('f', 'Analysing & evaluating')]
 NEA_ALEVEL = [(1, 'Identification & investigation of a design possibility'), (2, 'Investigation of needs & research'), (3, 'Specification'), (4, 'Design ideas'), (5, 'Development of design ideas'), (6, 'Final design solution'), (7, 'Review of development & final design'), (8, 'Communication of design ideas'), (9, 'Tools & equipment'), (10, 'Quality & accuracy'), (11, 'Testing & evaluation')]
 # year-group apps: one page per year that students add to their Home Screen once. It lists only what that year needs.
-# an entry is a workbook folder, or ('page', path, title, small print) for a plain page at the top of the site
+# an entry is a workbook folder, or ('page', path, title, small print) for a plain page at the top of the site,
+# or ('section', heading, [entries]) for a headed group, or ('teacher', folder, name, [entries]) for a teacher's own page inside the year
 GCSE_BOOKS = ['smart-modern-composite', 'systems-electronics', 'levers-linkages', 'cams-gears-pulleys', 'material-properties', 'papers-boards', 'woods-and-timbers', 'metals-alloys', 'polymers', 'textiles']
 YEARS = {
-    7: [('page', 'bridge-lab', 'Bridge lab', 'Bridge Challenge · design it, load it, improve it')],
+    7: [('section', 'Group projects', [('page', 'bridge-lab', 'Bridge lab', 'Bridge Challenge · design it, load it, improve it')]),
+        ('teacher', 'mr-porter', 'Mr Porter', ['winter-wonderland'])],
     8: ['ks3-electronics', 'circuit-build'],
     9: ['tin-can-lamp'],
     10: GCSE_BOOKS + ['nea-practice', 'smart-materials-challenge', ('page', 'christmas-cards', 'Christmas mechanism cards', 'Animated build instructions')],
@@ -89,6 +98,14 @@ YEARS = {
     12: ['grooved-pine', 'nea-alevel', 'alevel-revision'],
     13: ['alevel-revision', 'critical-path', 'nea-alevel'],
 }
+def year_titles(items):
+    out = []
+    for i in items:
+        if isinstance(i, str): out.append(WB[i][1])
+        elif i[0] == 'page': out.append(i[2])
+        else: out += year_titles(i[-1])
+    return out
+
 YEAR_TOOLS = ['heic-to-jpeg', 'drawing-to-svg']
 YEAR_COL = {7: '#1e5c3a', 8: '#8f3d22', 9: '#2456a6', 10: '#6b3fa0', 11: '#b3261e', 12: '#0f6b74', 13: '#3a4048'}
 
@@ -137,13 +154,35 @@ def year_apps():
             im.save(d / f'icon-{n}.png')
         files = ['./', 'index.html', 'app.webmanifest', '../site.css', '../fonts/lexend.css', '../fonts/files/lexend-latin-wght-normal.woff2', 'icon-180.png', 'icon-192.png']
 
-        def card(it):
+        def card(it, up='../'):
             if isinstance(it, str):
                 f, t, _, spec = WB[it]; files.append(f'../book-kit/icons/{f}-192.png')
-                return f'<a class="wb" href="../{f}/ipad/"><img src="../book-kit/icons/{f}-192.png" alt=""><span><b>{E(t)}</b><small>{E(spec)}</small></span></a>'
+                return f'<a class="wb" href="{up}{f}/ipad/"><img src="{up}book-kit/icons/{f}-192.png" alt=""><span><b>{E(t)}</b><small>{E(spec)}</small></span></a>'
             _, path, t, small = it
-            return (f'<a class="wb" href="../{path}/"><span style="flex:none;width:64px;height:64px;border-radius:14px;background:{col};color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px">{E(t[0])}</span>'
+            return (f'<a class="wb" href="{up}{path}/"><span style="flex:none;width:64px;height:64px;border-radius:14px;background:{col};color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px">{E(t[0])}</span>'
                     f'<span><b>{E(t)}</b><small>{E(small)}</small></span></a>')
+        tile = lambda txt: f'<span style="flex:none;width:64px;height:64px;border-radius:14px;background:{col};color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px">{E(txt)}</span>'
+        plain = [i for i in items if isinstance(i, str) or i[0] == 'page']
+        secs = f'<section><h2>Your workbooks</h2><div class="wbs">{"".join(card(i) for i in plain)}</div></section>' if plain else ''
+        secs += ''.join(f'<section><h2>{E(i[1])}</h2><div class="wbs">{"".join(card(j) for j in i[2])}</div></section>' for i in items if not isinstance(i, str) and i[0] == 'section')
+        teachers = [i for i in items if not isinstance(i, str) and i[0] == 'teacher']
+        if teachers:
+            secs += '<section><h2>Your teachers</h2><div class="wbs">' + ''.join(f'<a class="wb" href="{t[1]}/">{tile("".join(w[0] for w in t[2].split())[:2])}<span><b>{E(t[2])}</b><small>{E(", ".join(year_titles(t[3])))}</small></span></a>' for t in teachers) + '</div></section>'
+        for t in teachers:   # the teacher's own page inside this year
+            files.append(f'{t[1]}/'); (d / t[1]).mkdir(exist_ok=True)
+            (d / t[1] / 'index.html').write_text(f'''<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>{E(t[2])} · D&amp;T Year {y}</title><meta name="theme-color" content="{col}"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="../../site.css"><style>header{{background:{col}}}</style>
+</head><body>
+<header><div class="in"><span class="brand">THE BRITISH SCHOOL OF PARIS</span><nav><a href="../">Year {y}</a><span>›</span><b>{E(t[2])}</b></nav></div></header>
+<main><h1>{E(t[2])}</h1>
+<section><h2>Your work</h2><div class="wbs">{"".join(card(i, "../../") for i in t[3])}</div></section>
+<p style="margin-top:18px"><a href="../" style="font-weight:600">‹ Back to Year {y}</a></p></main>
+<footer>No sign-in and nothing is collected. Your answers stay on your own iPad.</footer>
+</body></html>
+''')
         body = f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
@@ -159,7 +198,7 @@ def year_apps():
 <ol><li>Tap the <b>Share</b> button (the square with an arrow) in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Close Safari and open <b>D&amp;T Year {y}</b> from your Home Screen.</li></ol>
 <p class="keep" style="margin:8px 0 0">Always open your workbooks from that icon. Your work is saved inside it, on this iPad.</p></div>
 <h1>Year {y}</h1>
-<section><h2>Your workbooks</h2><div class="wbs">{''.join(card(i) for i in items)}</div></section>
+{secs}
 <section><h2>Tools</h2><div class="wbs">{''.join(card(i) for i in YEAR_TOOLS)}</div></section>
 <p class="keep">Inside a workbook, tap the green Home tab on the left edge to come back here. New workbooks appear here by themselves when your teacher adds them.</p>
 </main>
@@ -250,7 +289,7 @@ def main():
              '<div class="spec" style="margin-top:12px"><a class="row" href="self-check-tally.html"><span class="code">Tally</span><span class="t"><b>Self-check tally</b><small>Paste the students\' emailed lists to see which topics the class finds hardest</small></span><span class="go">›</span></a></div>' + '<p class="soon">More A level resources to come.</p></section>')
     b.append('<section id="tools"><h2>Tools</h2><p class="sub">Small apps that run on the iPad or a computer. Nothing is uploaded and no AI is used.</p><div class="wbs">' + wb_card('heic-to-jpeg', '../../', 'Turn HEIC photos into ordinary JPEGs') + wb_card('drawing-to-svg', '../../', 'Black and red pen drawing to SVG for the laser or vinyl cutter') + '</div></section>')
     b.append('<section id="dev"><h2>In development</h2><p class="sub">New things being tried out before they join the main site.</p><h3>Year group apps</h3><p class="sub">One app per year. Students add it to their Home Screen once, then open every workbook from inside it. Send them the link on Showbie.</p><div class="spec">'
-             + ''.join('<a class="row" href="../../y%d/"><span class="code">Y%d</span><span class="t"><b>Year %d app</b><small>https://dt.bsphosted.fr/y%d/ · %s</small></span></a>' % (y, y, y, y, E(', '.join((WB[i][1] if isinstance(i, str) else i[2]) for i in items))) for y, items in YEARS.items()) + '</div><h3>Test bench</h3><div class="spec"><a class="row" href="../../test/"><span class="code">Test</span><span class="t"><b>Test bench</b><small>Levers and linkages lab, and other experiments</small></span></a></div></section>')
+             + ''.join('<a class="row" href="../../y%d/"><span class="code">Y%d</span><span class="t"><b>Year %d app</b><small>https://dt.bsphosted.fr/y%d/ · %s</small></span></a>' % (y, y, y, y, E(', '.join(year_titles(items)))) for y, items in YEARS.items()) + '</div><h3>Test bench</h3><div class="spec"><a class="row" href="../../test/"><span class="code">Test</span><span class="t"><b>Test bench</b><small>Levers and linkages lab, and other experiments</small></span></a></div></section>')
     b.append('<section id="one-off"><h2>One-off lessons</h2><p class="sub">Single lessons and design tasks that are not part of a unit, kept here to use again.</p><div class="spec"><a class="row" href="one-off/"><span class="code">%d</span><span class="t"><b>One-off lessons</b><small>%s</small></span></a></div></section>' % (len(ONE_OFFS), E(', '.join(o[1] for o in ONE_OFFS))))
     page('teacher/dt/index.html', 'Design & Technology', [('Home', ''), ('Teachers', 'teacher/')], ''.join(b), 2)
     # teacher: one-off lessons (student pages that are not on the home page; the teacher shares the link)

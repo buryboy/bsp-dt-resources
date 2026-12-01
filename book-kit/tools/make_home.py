@@ -62,9 +62,18 @@ ONE_OFFS = [
       'Students tap Next to see each step animate, or you can run “Play all” on the board.',
       'Presents and Tree need no pins. Sleigh needs glue only. Snowman needs 2 split pins and Wheel needs 1.',
       'Sleigh, Snowman and Wheel have a slot or window to cut with a craft knife.']),
+    ('page:bridge-lab', 'Bridge lab', 'Year 7 · Bridge Challenge', 'Use across the three lessons',
+     'Students draw a bridge across the 60 cm gap using the same kit as the real challenge (25 narrow straws, 5 wide straws, 50 cm of wire and 2 m of masking tape), add weights until something fails, then improve it. The app shows which pieces are squashed or stretched, what failed first and whether the design fits inside the kit.',
+     ['Best after the research lesson, before teams commit to a final design.',
+      'Students choose a material, then drag between dots to add a piece. The card road is already in place.',
+      'Weights can go in the middle or spread along the road. Ask teams to change one thing at a time and test again.',
+      'The weights are estimates for comparing designs. The real test decides.',
+      'It assumes straws are up to 20 cm long and each joint uses about 8 cm of tape.',
+      'Nothing is sent anywhere. The design is kept only on that iPad.']),
 ]
 # files to offer for download beside a 'page:' one-off (they live in the page's own folder)
 PAGE_FILES = {'christmas-cards': [('Christmas-card-linkages.pdf', 'Templates: bell crank and push/pull (PDF)'), ('Christmas-card-mechanisms.pdf', 'Templates: five simpler mechanisms (PDF)')]}
+PAGE_OPEN = {'bridge-lab': 'Open the Bridge lab'}
 WB.update({o[0]: (o[0], o[1], 'one-off', o[2]) for o in ONE_OFFS if ':' not in o[0]})
 NEA_GCSE = [('a', 'Identifying & investigating design possibilities'), ('b', 'Producing a design brief & specification'), ('c', 'Generating design ideas'), ('d', 'Developing design ideas'), ('e', 'Realising design ideas'), ('f', 'Analysing & evaluating')]
 NEA_ALEVEL = [(1, 'Identification & investigation of a design possibility'), (2, 'Investigation of needs & research'), (3, 'Specification'), (4, 'Design ideas'), (5, 'Development of design ideas'), (6, 'Final design solution'), (7, 'Review of development & final design'), (8, 'Communication of design ideas'), (9, 'Tools & equipment'), (10, 'Quality & accuracy'), (11, 'Testing & evaluation')]
@@ -170,7 +179,7 @@ def main():
             continue
         if f.startswith('page:'):    # a plain page at the top of the site, with files to print
             n = f[5:]; url = 'https://dt.bsphosted.fr/%s/' % n
-            rows = '<a class="row" href="../../../%s/"><span class="code">Page</span><span class="t"><b>Open the animated instructions</b><small>For iPads or the board</small></span></a>' % E(n)
+            rows = '<a class="row" href="../../../%s/"><span class="code">Page</span><span class="t"><b>%s</b><small>For iPads or the board</small></span></a>' % (E(n), PAGE_OPEN.get(n, 'Open the animated instructions'))
             rows += ''.join('<a class="row" href="../../../%s/%s"><span class="code">PDF</span><span class="t"><b>%s</b><small>Print at 100%% on thin card</small></span></a>' % (E(n), E(fn), E(lab)) for fn, lab in PAGE_FILES.get(n, []))
             oo.append(head + '<div class="spec">%s</div>' % rows
                       + '<p style="margin:14px 0 4px"><b>Link for students</b></p><p style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0"><code style="background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:8px;padding:8px 10px;font-size:15px;word-break:break-all">%s</code>'

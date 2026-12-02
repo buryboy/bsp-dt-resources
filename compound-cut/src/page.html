@@ -10,7 +10,9 @@ header{background:var(--ink);color:#fff;padding:8px 16px;display:flex;gap:14px;a
 select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:0;max-width:210px}
 .wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:12px;padding:12px}
 .stage{background:var(--panel);border-radius:18px;padding:10px;display:flex;flex-direction:column;min-height:0;box-shadow:0 2px 10px rgba(0,0,0,.07)}
-.view{flex:1;min-height:0;display:flex}.view svg{width:100%;height:100%}.view img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.view{flex:1;min-height:0;display:flex;position:relative}#gl{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+#cap{position:absolute;left:10px;top:6px;pointer-events:none}#cap b{display:block;font-size:22px;margin-bottom:4px}#cap span{display:block;width:max-content;max-width:100%;background:#5d6862;color:#fff;border-radius:999px;padding:5px 14px;font-weight:700;font-size:15px;margin:4px 0;opacity:.38}#cap span.on{background:#22262b;opacity:1}
+#hud{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;font-size:20px;pointer-events:none;text-shadow:0 0 6px #fff,0 0 6px #fff}.view svg{width:100%;height:100%}.view img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .pics{flex:1;min-height:0;display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:1fr}.pics figure{margin:0;display:flex;flex-direction:column;min-height:0;gap:6px}.pics img{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:12px;background:#f1ece0}.pics figcaption{font-weight:700;text-align:center;font-size:16px}
 [hidden]{display:none!important}
 .scrub{display:flex;gap:10px;align-items:center;padding-top:8px}.scrub button{min-height:46px;min-width:104px;border-radius:12px;font-family:inherit;font-weight:700;font-size:16px;border:1px solid var(--line);background:#fff;color:var(--ink)}.scrub input{flex:1;height:46px;accent-color:var(--go)}
@@ -25,12 +27,14 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:0;
 </style></head><body>
 <header><h1>Cutting a 3D shape <small>· Year 10</small></h1><div id="prog"></div><select id="jump" aria-label="Go to step" data-upd-before data-upd-class="plain"></select></header>
 <div class="wrap">
- <div class="stage"><div class="view" id="view"><svg id="svg" viewBox="0 150 1135 610" role="img"></svg><img id="pic" alt="" hidden><div class="pics" id="pics" hidden></div></div>
+ <div class="stage"><div class="view" id="view"><svg id="svg" viewBox="0 150 1135 610" role="img"></svg><canvas id="gl" hidden></canvas><div id="cap" hidden></div><div id="hud" hidden></div><img id="pic" alt="" hidden><div class="pics" id="pics" hidden></div></div>
   <div class="scrub" id="scrub" hidden><button id="pp" type="button">Pause</button><input id="tl" type="range" min="0" max="1000" value="0" aria-label="Scrub through the animation"><button id="rw" type="button">Start again</button></div></div>
  <div class="card"><div class="body" id="body"></div><div class="nav"><button id="back" type="button">Back</button><button class="go" id="next" type="button">Done, next step</button></div></div>
 </div>
+<script src="../../book-kit/three/three.min.js"></script>
 <script>
 'use strict';
+/*KIT3D*/
 const IMG=/*IMGS*/{};
 const $=id=>document.getElementById(id);
 /* ---------- the block and the shape cut from it (all sizes in cm-ish units) ---------- */
@@ -101,15 +105,62 @@ const STEPS=[
  {t:'Sand it smooth',pic:'sand',tools:['sand'],text:'<p>Wrap glasspaper round a <b>cork block</b> for flat faces. Use a folded piece for inside the curves.</p><p>Start with the rough paper to remove saw marks, then finish with the fine paper. Sand <b>along the grain</b>.</p>',tip:['Round the edges','Take the sharp corners off every edge so it feels good in your hand.']},
  {t:'Finished',scene:'done',tools:[],text:'<p>You marked out from two templates, chose the right saw for straight lines and curves, and made a 3D shape from two flat cuts.</p><p><b>Before you pack away:</b> put every saw back on its hook, brush down your bench and put offcuts in the scrap bin.</p>'}
 ];
+/* ---------- the same scenes as lit 3D models (used when WebGL is there) ---------- */
+const CAPS={traceSide:['Trace the side template',['1. Hold it flat on the side of the block','2. Draw round it with a sharp pencil','3. Lift it off'],[0,.28,.84]],
+ traceTop:['Trace the top template',['1. Lay it on the top of the block','2. Draw round it, into both U shapes','3. Lift it off'],[0,.26,.85]],
+ cutSide:['Cut the side shape',['1. Saw along the side line','2. Stay on the waste side of the line','3. Slide the offcut out and keep it'],[0,.3,.74]],
+ tape:['Tape it back together',['1. Put the offcut back where it came from','2. Wrap masking tape round the block','3. It is a flat block again'],[0,.44,.86]],
+ cutTop:['Cut the top shape',['1. Feed the wood into the blade','2. Turn the wood, not the blade','3. Peel off the tape and the waste'],[0,.3,.7]],
+ done:['Your 3D shape',['Cut from the side, then from the top'],[0]]};
+Object.keys(CAPS).forEach(k=>SCN[k].cap=CAPS[k]);
+if(window.THREE){const T3=THREE,K=Stage3D,P3=(x,y,z)=>new T3.Vector3(x-L/2,z,W/2-y),XF=[...Array(141)].map((_,i)=>i*.1);
+ const solid3=(kind,tex,tint=0xffffff)=>{const pos=[],uv=[],bands=kind==='final'?[[x=>C+nt(x),x=>C+hw(x)],[x=>C-hw(x),x=>C-nt(x)]]:[[x=>0,x=>W]],bot=x=>kind==='keep'||kind==='final'?zb(x):0,top=x=>kind==='waste'?zb(x):H;
+  const quad=(...q)=>[0,1,2,0,2,3].forEach(i=>{const p=q[i],v=P3(...p);pos.push(v.x,v.y,v.z);uv.push(p[0]/L,(p[1]+p[2]*.8)/(W+H*.8))});
+  bands.forEach(([lo,hi])=>{const ok=x=>hi(x)-lo(x)>.03&&top(x)-bot(x)>.03,cap=x=>quad([x,lo(x),bot(x)],[x,hi(x),bot(x)],[x,hi(x),top(x)],[x,lo(x),top(x)]);let open=false;
+   for(let i=0;i<XF.length-1;i++){const a=XF[i],b=XF[i+1];if(!(ok(a)&&ok(b))){if(open){cap(a);open=false}continue}if(!open){cap(a);open=true}
+    quad([a,lo(a),top(a)],[b,lo(b),top(b)],[b,hi(b),top(b)],[a,hi(a),top(a)]);quad([a,lo(a),bot(a)],[a,hi(a),bot(a)],[b,hi(b),bot(b)],[b,lo(b),bot(b)]);
+    quad([a,hi(a),bot(a)],[a,hi(a),top(a)],[b,hi(b),top(b)],[b,hi(b),bot(b)]);quad([a,lo(a),bot(a)],[b,lo(b),bot(b)],[b,lo(b),top(b)],[a,lo(a),top(a)])}
+   if(open)cap(L)});
+  const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+  return K.sh(new T3.Mesh(g,K.mat(tint,{map:tex,side:T3.DoubleSide,roughness:.78})))};
+ const sidePts=SIDE.map(p=>P3(p[0],-.03,p[2])), topPts=TOP.map(p=>P3(p[0],p[1],H+.03));
+ const pencil=()=>{const g=new T3.Group(),tip=new T3.Mesh(new T3.ConeGeometry(.14,.5,12),K.mat(0xe8c9a0));tip.rotation.x=Math.PI;tip.position.y=.25;const lead=new T3.Mesh(new T3.ConeGeometry(.05,.18,8),K.mat(0x222222));lead.rotation.x=Math.PI;lead.position.y=.09;
+  const body=K.sh(new T3.Mesh(new T3.CylinderGeometry(.14,.14,3.4,12),K.mat(0x1d1d1d)));body.position.y=2.2;const end=new T3.Mesh(new T3.CylinderGeometry(.15,.15,.4,12),K.mat(0xc9ced3,{metalness:.6,roughness:.3}));end.position.y=4.1;g.add(tip,lead,body,end);return g};
+ const tplSide=()=>{const s=new T3.Shape();XS.forEach((x,i)=>i?s.lineTo(x-L/2,H):s.moveTo(x-L/2,H));XS.slice().reverse().forEach(x=>s.lineTo(x-L/2,zb(x)));return K.sh(new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),K.mat(0xffffff,{transparent:true})))};
+ const tplTop=()=>{const s=new T3.Shape();TOP.forEach((p,i)=>i?s.lineTo(p[0]-L/2,p[1]-W/2):s.moveTo(p[0]-L/2,p[1]-W/2));const g=new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false});g.rotateX(-Math.PI/2);return K.sh(new T3.Mesh(g,K.mat(0xffffff,{transparent:true})))};
+ const copingSaw=()=>{const g=new T3.Group(),half=W/2+1.3,fr=K.mat(0x2a4a78,{metalness:.4,roughness:.45});g.add(new T3.Mesh(new T3.BoxGeometry(.05,.2,half*2),K.mat(0xd7dbdf,{metalness:.8,roughness:.25})));
+  [-1,1].forEach(s=>{const p=K.sh(new T3.Mesh(new T3.BoxGeometry(.2,4.6,.2),fr));p.position.set(0,2.3,s*half);g.add(p)});const bar=K.sh(new T3.Mesh(new T3.BoxGeometry(.2,.2,half*2+.2),fr));bar.position.y=4.6;g.add(bar);
+  const h=K.sh(new T3.Mesh(new T3.CylinderGeometry(.34,.26,2.6,14),K.mat(0xd9a45b,{roughness:.5})));h.rotation.x=Math.PI/2;h.position.set(0,0,half+1.4);g.add(h);return g};
+ const tapes=()=>[3,11].map(x=>{const m=K.sh(new T3.Mesh(new T3.BoxGeometry(1.15,H+.09,W+.09),K.mat(0xefe2b8,{roughness:.9,transparent:true})));m.position.copy(P3(x,W/2,H/2));return m});
+ const setup=(o)=>{const st=K.base(o),tex=K.woodTex();return {st,tex,add:(...m)=>{m.forEach(x=>st.scene.add(x));return m[0]}}};
+ SCN.traceSide.build=()=>{const {st,tex,add}=setup({cam:[3,8,23],look:[0,1.3,0]});add(solid3('block',tex));const ln=add(K.tube(sidePts,.035,0x2b2b2b)),tp=add(tplSide()),pc=add(pencil());pc.rotation.set(1.05,0,-.35);
+  st.update=u=>{const a=ph(u,.02,.24),k=ph(u,.3,.8),off=ph(u,.86,1);tp.position.z=W/2+.02+6*(1-a)+6*off;tp.position.y=1.5*off;tp.material.opacity=Math.min(1,a*3)*(1-off);tp.visible=tp.material.opacity>.02;ln.userData.show(k);pc.visible=k>0&&k<1;const p=at(SIDE,k);pc.position.copy(P3(p[0],-.1,p[2]))};return st};
+ SCN.traceTop.build=()=>{const {st,tex,add}=setup({cam:[4,15,18],look:[0,1.4,0]});add(solid3('block',tex));add(K.tube(sidePts,.035,0x2b2b2b));const ln=add(K.tube(topPts,.035,0x2b2b2b)),tp=add(tplTop()),pc=add(pencil());pc.rotation.set(.45,0,-.5);
+  st.update=u=>{const a=ph(u,.02,.22),k=ph(u,.28,.82),off=ph(u,.87,1);tp.position.y=H+.02+5*(1-a)+5*off;tp.material.opacity=Math.min(1,a*3)*(1-off);tp.visible=tp.material.opacity>.02;ln.userData.show(k);pc.visible=k>0&&k<1;const p=at(TOP,k);pc.position.copy(P3(p[0],p[1],H+.08))};return st};
+ SCN.cutSide.build=()=>{const {st,tex,add}=setup({cam:[6,10,23],look:[0,1.3,1.5]});const ws=add(solid3('waste',tex,0xf4e9cf));add(solid3('keep',tex));add(K.tube(topPts,.03,0x2b2b2b));add(K.tube(sidePts,.025,0x2b2b2b));const kerf=add(K.tube(sidePts,.06,0x6b3f0f)),saw=add(copingSaw());
+  st.update=u=>{const k=ph(u,.06,.68),d=ph(u,.76,.96),p=at(SIDE,k);kerf.userData.show(k);saw.visible=k>0&&k<1;saw.position.copy(P3(p[0],W/2,p[2]));saw.position.z+=Math.sin(u*150)*.7;ws.position.z=5.2*d;return d>.9?'Keep this offcut. You need it next.':''};return st};
+ SCN.tape.build=()=>{const {st,tex,add}=setup({cam:[6,10,23],look:[0,1.3,1.5]});const ws=add(solid3('waste',tex,0xf4e9cf));add(solid3('keep',tex));add(K.tube(topPts,.03,0x2b2b2b));add(K.tube(sidePts,.04,0x6b3f0f));const tp=tapes();tp.forEach(m=>add(m));
+  st.update=u=>{const d=1-ph(u,.05,.4),t=ph(u,.48,.85);ws.position.z=5.2*d;tp.forEach((m,i)=>{const s=ph(t,i*.3,.7+i*.3);m.visible=s>.01;m.scale.set(1,1,1);m.material.opacity=s})};return st};
+ SCN.cutTop.build=()=>{const {st,tex,add}=setup({cam:[2,22,25],look:[0,1.5,-1],wide:1.5});const tb=K.sh(new T3.Mesh(new T3.BoxGeometry(27,.3,19),K.mat(0x3b3b3b,{roughness:.7})));tb.position.set(0,-.13,0);add(tb);
+  const BX=0,BZ=2.2,steel=K.mat(0xd7dbdf,{metalness:.8,roughness:.25}),blue=K.mat(0x2a4a9a,{roughness:.5}),red=K.mat(0xd2332a,{roughness:.55});
+  const bl=new T3.Mesh(new T3.BoxGeometry(.06,8.4,.14),steel);bl.position.set(BX,4.2,BZ);add(bl);const arm=K.sh(new T3.Mesh(new T3.BoxGeometry(.6,.6,13.5),blue));arm.position.set(BX,8.4,BZ-6.5);add(arm);const cl=K.sh(new T3.Mesh(new T3.BoxGeometry(.5,.9,.5),K.mat(0x222222)));cl.position.set(BX,8.05,BZ);add(cl);
+  const body=K.sh(new T3.Mesh(new T3.BoxGeometry(3.4,8.6,3),red));body.position.set(BX,4.3,BZ-13);add(body);const sw=new T3.Mesh(new T3.BoxGeometry(1.5,2,.4),K.mat(0xf2c200));sw.position.set(BX,7,BZ-11.4);add(sw);
+  const G=new T3.Group();add(G);const fin=solid3('final',tex);fin.visible=false;const blk=solid3('block',tex);blk.material.transparent=true;blk.material.polygonOffset=true;blk.material.polygonOffsetFactor=-1;const tp=tapes(),ln=K.tube(topPts,.025,0x2b2b2b),kerf=K.tube(topPts,.06,0x6b3f0f);G.add(fin,blk,ln,kerf,...tp);
+  st.update=u=>{const k=ph(u,.05,.66),f=ph(u,.72,.9),m=ph(u,0,.05)*(1-ph(u,.66,.72)),p=P3(...at(TOP,k));G.position.set((BX-p.x)*m,0,(BZ-p.z)*m);kerf.userData.show(k);bl.position.y=4.2+(k>0&&k<1?Math.sin(u*400)*.25:0);
+   blk.material.opacity=1-f;blk.visible=f<.99;fin.visible=f>0;[ln,kerf].forEach(o=>o.visible=f<.5);tp.forEach(t=>{t.material.opacity=1-f;t.visible=f<.99});fin.position.y=.02;return f>=1?'Two flat cuts make one 3D shape.':''};return st};
+ SCN.done.build=()=>{const {st,tex,add}=setup({cam:[0,9,21],look:[0,1.6,0]});const G=new T3.Group();add(G);G.add(solid3('final',tex));SCN.done.dur=12;st.update=u=>{G.rotation.y=u*Math.PI*2;G.rotation.x=.25*Math.sin(u*Math.PI*2);G.position.y=1.2};return st};
+}
+
 /* ---------- running it ---------- */
 const KEY='bsp-compound-cut';let st={i:0,done:[]};try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}st.i=Math.max(0,Math.min(STEPS.length-1,st.i|0));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-let scn=null;
-function scnDraw(){const u=Math.max(0,Math.min(1,scn.u));$('svg').innerHTML=SCN[scn.name].draw(u);$('tl').value=Math.round(u*1000);$('pp').textContent=scn.play?'Pause':'Play'}
+let scn=null,cur3=null;const GL=Stage3D.init($('gl'));
+function scnDraw(){const u=Math.max(0,Math.min(1,scn.u)),S=SCN[scn.name];if(cur3){const msg=cur3.update(u)||'';Stage3D.render(cur3);const c=S.cap,k=stageOf(u,c[2]);$('cap').innerHTML=`<b>${c[0]}</b>`+c[1].map((t,i)=>`<span class="${i===k?'on':''}">${t}</span>`).join('');$('hud').textContent=msg;$('hud').hidden=!msg}else $('svg').innerHTML=S.draw(u);$('tl').value=Math.round(u*1000);$('pp').textContent=scn.play?'Pause':'Play'}
 function scnTick(ts){if(!scn||!scn.play)return;const S=SCN[scn.name];if(scn.last!=null)scn.u+=(ts-scn.last)/1000/S.dur;scn.last=ts;if(scn.u>1+1.6/S.dur)scn.u=0;scnDraw();scn.raf=requestAnimationFrame(scnTick)}
 function scnPlay(on){if(!scn)return;scn.play=on;scn.last=null;cancelAnimationFrame(scn.raf);scnDraw();if(on)scn.raf=requestAnimationFrame(scnTick)}
 function show(){const s=STEPS[st.i];if(scn){cancelAnimationFrame(scn.raf);scn=null}
- $('svg').style.display=s.scene?'':'none';$('pic').hidden=!s.pic;$('pics').hidden=!s.pics;$('scrub').hidden=!s.scene;
+ Stage3D.dispose(cur3);cur3=null;if(s.scene&&GL&&SCN[s.scene].build){try{cur3=SCN[s.scene].build()}catch(e){cur3=null}}$('gl').hidden=!cur3;$('cap').hidden=!cur3;$('hud').hidden=true;
+ $('svg').style.display=s.scene&&!cur3?'':'none';$('pic').hidden=!s.pic;$('pics').hidden=!s.pics;$('scrub').hidden=!s.scene;
  if(s.pic){$('pic').src=IMG[s.pic];$('pic').alt=s.t}
  if(s.pics)$('pics').innerHTML=s.pics.map(p=>`<figure><img src="${IMG[p[0]]}" alt=""><figcaption>${p[1]}</figcaption></figure>`).join('');
  if(s.scene){scn={name:s.scene,u:0};if(matchMedia('(prefers-reduced-motion:reduce)').matches){scn.u=1;scnPlay(false)}else scnPlay(true)}
@@ -120,6 +171,7 @@ function go(i){st.i=Math.max(0,Math.min(STEPS.length-1,i));save();show()}
 $('jump').innerHTML=STEPS.map((s,k)=>`<option value="${k}">${k+1}. ${s.t}</option>`).join('');$('jump').onchange=e=>go(+e.target.value);
 $('next').onclick=()=>{if(!st.done.includes(st.i))st.done.push(st.i);go(st.i+1)};$('back').onclick=()=>go(st.i-1);
 $('pp').onclick=()=>{if(scn){if(!scn.play&&scn.u>=1)scn.u=0;scnPlay(!scn.play)}};$('rw').onclick=()=>{if(scn){scn.u=0;scnPlay(true)}};$('tl').oninput=()=>{if(scn){const v=$('tl').value/1000;scnPlay(false);scn.u=v;scnDraw()}};
+addEventListener('resize',()=>{if(scn)scnDraw()});
 show();window.__c={go,SCN,STEPS};
 </script>
 </body></html>

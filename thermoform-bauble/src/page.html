@@ -10,7 +10,9 @@ header{background:var(--ink);color:#fff;padding:8px 16px;display:flex;gap:14px;a
 select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:0;max-width:210px}
 .wrap{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:12px;padding:12px}
 .stage{background:var(--panel);border-radius:18px;padding:10px;display:flex;flex-direction:column;min-height:0;box-shadow:0 2px 10px rgba(0,0,0,.07)}
-.view{flex:1;min-height:0;display:flex}.view svg{width:100%;height:100%}.view img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.view{flex:1;min-height:0;display:flex;position:relative}#gl{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+#cap{position:absolute;left:10px;top:6px;pointer-events:none}#cap b{display:block;font-size:22px;margin-bottom:4px}#cap span{display:block;width:max-content;max-width:100%;background:#5d6862;color:#fff;border-radius:999px;padding:5px 14px;font-weight:700;font-size:15px;margin:4px 0;opacity:.38}#cap span.on{background:#22262b;opacity:1}
+#hud{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;font-size:20px;pointer-events:none;text-shadow:0 0 6px #fff,0 0 6px #fff}.view svg{width:100%;height:100%}.view img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .pics{flex:1;min-height:0;display:grid;gap:10px;grid-auto-flow:column;grid-auto-columns:1fr}.pics figure{margin:0;display:flex;flex-direction:column;min-height:0;gap:6px}.pics img{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:12px;background:#f1ece0}.pics figcaption{font-weight:700;text-align:center;font-size:16px}
 [hidden]{display:none!important}
 .scrub{display:flex;gap:10px;align-items:center;padding-top:8px}.scrub button{min-height:46px;min-width:104px;border-radius:12px;font-family:inherit;font-weight:700;font-size:16px;border:1px solid var(--line);background:#fff;color:var(--ink)}.scrub input{flex:1;height:46px;accent-color:var(--go)}
@@ -26,12 +28,14 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:0;
 </style></head><body>
 <header><h1>Thermoforming a bauble <small>· Year 10</small></h1><div id="prog"></div><select id="jump" aria-label="Go to step" data-upd-before data-upd-class="plain"></select></header>
 <div class="wrap">
- <div class="stage"><div class="view" id="view"><svg id="svg" viewBox="0 150 1135 610" role="img"></svg><img id="pic" alt="" hidden><div class="pics" id="pics" hidden></div></div>
+ <div class="stage"><div class="view" id="view"><svg id="svg" viewBox="0 150 1135 610" role="img"></svg><canvas id="gl" hidden></canvas><div id="cap" hidden></div><div id="hud" hidden></div><img id="pic" alt="" hidden><div class="pics" id="pics" hidden></div></div>
   <div class="scrub" id="scrub" hidden><button id="pp" type="button">Pause</button><input id="tl" type="range" min="0" max="1000" value="0" aria-label="Scrub through the animation"><button id="rw" type="button">Start again</button></div></div>
  <div class="card"><div class="body" id="body"></div><div class="nav"><button id="back" type="button">Back</button><button class="go" id="next" type="button">Done, next step</button></div></div>
 </div>
+<script src="../../book-kit/three/three.min.js"></script>
 <script>
 'use strict';
+/*KIT3D*/
 const IMG=/*IMGS*/{};
 const $=id=>document.getElementById(id);
 /* ---------- drawings ---------- */
@@ -82,15 +86,52 @@ const STEPS=[
   ['Your dome has a crease. What can you do?',['Nothing: it is permanent','Heat it and press it again','Sand the crease off'],1,'A thermoplastic can be reheated and reshaped many times.'],
   ['Which of these could NOT be reshaped by heating?',['An acrylic sheet','A PLA print','A thermosetting plug socket'],2,'Thermosetting plastics have permanent cross-links, so they char instead of softening.']],tools:[],text:''}
 ];
+/* ---------- the same scenes as lit 3D models (used when WebGL is there) ---------- */
+const CAPS={colour:['Colour the flat disc',['1. Draw your design in outline','2. Colour it in with permanent markers','3. Let the ink dry'],[0,.4,.9]],
+ heat:['Heat it until it goes soft',['1. Your teacher heats the disc','2. At about 60 °C PLA goes soft and bendy','3. It is hot: tongs or gloves only'],[0,.45,.85]],
+ press:['Press it in the mould',['1. Lay the soft disc on the mould','2. Push the former straight down','3. Hold it still while it cools','4. Lift off: it keeps the dome shape'],[0,.12,.42,.78]],
+ join:['Clip two halves together',['1. Make a second dome the same way','2. Line up the clips and press together','3. Thread a ribbon through the loop'],[0,.1,.62]]};
+Object.keys(CAPS).forEach(k=>SCN[k].cap=CAPS[k]);
+if(window.THREE){const T3=THREE,K=Stage3D,RR=4,DEP=2.4;
+ // the printed disc: a fine grid we can bend into a dome. Its picture is drawn on a canvas, only where the mesh has plastic.
+ const disc=()=>{const NR=22,NT=72,pos=[],uv=[],idx=[];for(let i=0;i<=NR;i++)for(let j=0;j<=NT;j++){const r=RR*i/NR,a=j/NT*Math.PI*2,x=r*Math.sin(a),z=r*Math.cos(a);pos.push(x,0,z);uv.push(.5+x/(2*RR),.5-z/(2*RR))}
+  for(let i=0;i<NR;i++)for(let j=0;j<NT;j++){const a=i*(NT+1)+j,b=a+NT+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  const base=K.meshTex().image,cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d'),tex=new T3.CanvasTexture(cv);tex.encoding=T3.sRGBEncoding;tex.anisotropy=4;
+  const m=K.sh(new T3.Mesh(g,new T3.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.5,side:T3.DoubleSide,roughness:.55})));
+  m.userData.paint=k=>{c.globalCompositeOperation='source-over';c.clearRect(0,0,512,512);c.drawImage(base,0,0);c.globalCompositeOperation='source-atop';c.save();c.translate(256,256);c.scale(1.28,1.28);const p=new Path2D(TREE);
+   c.globalAlpha=.9*ph(k,.35,1);c.fillStyle='#17866a';c.fill(p);c.globalAlpha=1;if(k>0){c.strokeStyle='#0f5c49';c.lineWidth=7;c.lineJoin='round';c.setLineDash([900*Math.min(1,k/.4),2000]);c.stroke(p);c.setLineDash([])}
+   [[-60,-8,'#e0262b'],[50,20,'#f2b705'],[-20,60,'#2456a6'],[10,-70,'#e0262b']].forEach((b,i)=>{const r=13*ph(k,.6+i*.08,.8+i*.08);if(r>0){c.fillStyle=b[2];c.beginPath();c.arc(b[0],b[1],r,0,6.3);c.fill()}});c.restore();tex.needsUpdate=true};
+  m.userData.dome=(d,ball)=>{const p=g.attributes.position;for(let n=0;n<p.count;n++){const r=Math.hypot(p.getX(n),p.getZ(n))/RR;p.setY(n,ball?-d*RR*.85*Math.sqrt(Math.max(0,1-r*r)):-DEP*d*(1-r*r))}p.needsUpdate=true;g.computeVertexNormals()};
+  const tab=K.sh(new T3.Mesh(new T3.BoxGeometry(.6,.1,.8),K.mat(0xffffff)));tab.position.set(0,0,-RR-.3);m.add(tab);const tab2=K.sh(new T3.Mesh(new T3.BoxGeometry(.5,.1,.7),K.mat(0xffffff)));tab2.position.set(0,0,RR+.3);m.add(tab2);m.userData.paint(1);m.userData.dome(0);return m};
+ // one half of a turned shape (so we can see inside), with its flat cut face
+ const halfLathe=(pts,color)=>{const g=new T3.Group(),mt=K.mat(color,{roughness:.5,side:T3.DoubleSide});g.add(K.sh(new T3.Mesh(new T3.LatheGeometry(pts.map(p=>new T3.Vector2(p[0],p[1])),48,Math.PI/2,Math.PI),mt)));
+  const s=new T3.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));pts.slice().reverse().forEach(p=>s.lineTo(-p[0],p[1]));g.add(new T3.Mesh(new T3.ShapeGeometry(s),K.mat(0xe2b93a,{roughness:.6,side:T3.DoubleSide})));return g};
+ const curve=(R0,D0)=>[...Array(17)].map((_,i)=>{const r=R0*i/16;return [r,-D0*(1-(r/R0)**2)]});
+ const dish=()=>halfLathe(curve(RR+.12,DEP).concat([[5.7,0],[5.7,-3.1],[0,-3.1]]),0xf6cf4f);
+ const former=()=>{const g=halfLathe(curve(RR-.1,DEP-.14).concat([[RR-.1,1.5],[0,1.5]]),0xf6cf4f),k=K.sh(new T3.Mesh(new T3.CylinderGeometry(1.2,1.2,.9,24,1,false,Math.PI/2,Math.PI),K.mat(0xd9ad2b,{side:T3.DoubleSide})));k.position.y=1.95;g.add(k);return g};
+ const setup=o=>{const st=K.base(o);return {st,add:(...m)=>{m.forEach(x=>st.scene.add(x));return m[0]}}};
+ SCN.colour.build=()=>{const {st,add}=setup({cam:[0,15,9],look:[0,0,.3],wide:1.2});const d=add(disc());d.position.y=.06;const pen=new T3.Group(),b=K.sh(new T3.Mesh(new T3.CylinderGeometry(.22,.22,3.6,14),K.mat(0x17866a)));b.position.y=2.3;const n=new T3.Mesh(new T3.ConeGeometry(.22,.5,14),K.mat(0x0f5c49));n.rotation.x=Math.PI;n.position.y=.25;pen.add(b,n);pen.rotation.set(.5,0,-.5);add(pen);
+  st.update=u=>{const k=ph(u,.08,.9);d.userData.paint(k);pen.visible=k>0&&k<1;pen.position.set(1.6-3.2*ph(u,.1,.5)+.5*Math.sin(u*40),.12,-2+4*ph(u,.1,.9))};return st};
+ SCN.heat.build=()=>{const {st,add}=setup({cam:[0,7,16],look:[0,2.6,0],wide:1.3});const d=add(disc());d.position.y=3.4;const rings=[0,1,2].map(i=>{const r=new T3.Mesh(new T3.TorusGeometry(1.6+i*.9,.07,8,40),new T3.MeshBasicMaterial({color:0xe0562b,transparent:true}));r.rotation.x=Math.PI/2;add(r);return r});
+  st.update=u=>{const t=ph(u,.1,.7),soft=ph(u,.55,.9);d.userData.dome(.1*soft);d.rotation.z=.04*Math.sin(u*30)*soft;d.material.color.setRGB(1,1-.25*t,1-.3*t);rings.forEach((r,i)=>{const f=(u*4+i/3)%1;r.position.y=.4+2.6*f;r.material.opacity=t*(1-f)*.9});return Math.round(20+45*t)+' °C'+(t>.85?': soft enough to shape':'')};return st};
+ SCN.press.build=()=>{const {st,add}=setup({cam:[0,10,24],look:[0,4,0],wide:1.3});const G=new T3.Group();G.position.y=3.12;add(G);G.add(dish());const f=former();G.add(f);const d=disc();G.add(d);
+  st.update=u=>{const down=ph(u,.12,.4),up=ph(u,.78,.95),k=down-up,cool=ph(u,.45,.75);f.position.y=(1-k)*4.4+.06;d.userData.dome(down);d.position.y=.02;d.material.color.setRGB(1,.72+.28*cool,.66+.34*cool);return k>.95?'Hold: '+Math.max(0,30-Math.round(cool*30))+' s':up>=1?'It keeps the dome shape.':''};return st};
+ SCN.join.build=()=>{const {st,add}=setup({cam:[0,8,20],look:[0,5,0],wide:1.2});const G=new T3.Group();G.position.y=4.8;add(G);const a=disc(),b=disc();a.userData.dome(-1,true);b.userData.dome(1,true);G.add(a,b);
+  const pts=[...Array(20)].map((_,i)=>new T3.Vector3(.5*Math.sin(i/19*Math.PI),i/19*3.2,0)),rib=K.tube(pts,.06,0xb3261e);G.add(rib);
+  st.update=u=>{const k=ph(u,.1,.55),g=2.2*(1-k);a.position.y=g;b.position.y=-g;G.rotation.y=u*Math.PI*1.5;rib.position.set(0,RR*.85+g,0);rib.userData.show(ph(u,.65,.95))};return st};
+}
+
 /* ---------- running it ---------- */
 const KEY='bsp-thermoform-bauble';let st={i:0,done:[]};try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}st.i=Math.max(0,Math.min(STEPS.length-1,st.i|0));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-let scn=null;
-function scnDraw(){const u=Math.max(0,Math.min(1,scn.u));$('svg').innerHTML=SCN[scn.name].draw(u);$('tl').value=Math.round(u*1000);$('pp').textContent=scn.play?'Pause':'Play'}
+let scn=null,cur3=null;const GL=Stage3D.init($('gl'));
+function scnDraw(){const u=Math.max(0,Math.min(1,scn.u)),S=SCN[scn.name];if(cur3){const msg=cur3.update(u)||'';Stage3D.render(cur3);const c=S.cap,k=stageOf(u,c[2]);$('cap').innerHTML=`<b>${c[0]}</b>`+c[1].map((t,i)=>`<span class="${i===k?'on':''}">${t}</span>`).join('');$('hud').textContent=msg;$('hud').hidden=!msg}else $('svg').innerHTML=S.draw(u);$('tl').value=Math.round(u*1000);$('pp').textContent=scn.play?'Pause':'Play'}
 function scnTick(ts){if(!scn||!scn.play)return;const S=SCN[scn.name];if(scn.last!=null)scn.u+=(ts-scn.last)/1000/S.dur;scn.last=ts;if(scn.u>1+1.6/S.dur)scn.u=0;scnDraw();scn.raf=requestAnimationFrame(scnTick)}
 function scnPlay(on){if(!scn)return;scn.play=on;scn.last=null;cancelAnimationFrame(scn.raf);scnDraw();if(on)scn.raf=requestAnimationFrame(scnTick)}
 function show(){const s=STEPS[st.i];if(scn){cancelAnimationFrame(scn.raf);scn=null}
- $('svg').style.display=s.scene||s.quiz?'':'none';if(s.quiz)$('svg').innerHTML=DEFS+discTop(567,470,1)+caps('Quick check',['Four questions. Tap an answer.'],0);$('pic').hidden=!s.pic;$('pics').hidden=!s.pics;$('scrub').hidden=!s.scene;
+ Stage3D.dispose(cur3);cur3=null;if(s.scene&&GL&&SCN[s.scene].build){try{cur3=SCN[s.scene].build()}catch(e){cur3=null}}$('gl').hidden=!cur3;$('cap').hidden=!cur3;$('hud').hidden=true;
+ $('svg').style.display=(s.scene&&!cur3)||s.quiz?'':'none';if(s.quiz)$('svg').innerHTML=DEFS+discTop(567,470,1)+caps('Quick check',['Four questions. Tap an answer.'],0);$('pic').hidden=!s.pic;$('pics').hidden=!s.pics;$('scrub').hidden=!s.scene;
  if(s.pic){$('pic').src=IMG[s.pic];$('pic').alt=s.t}
  if(s.pics)$('pics').innerHTML=s.pics.map(p=>`<figure><img src="${IMG[p[0]]}" alt=""><figcaption>${p[1]}</figcaption></figure>`).join('');
  if(s.scene){scn={name:s.scene,u:0};if(matchMedia('(prefers-reduced-motion:reduce)').matches){scn.u=1;scnPlay(false)}else scnPlay(true)}
@@ -102,6 +143,7 @@ $('jump').innerHTML=STEPS.map((s,k)=>`<option value="${k}">${k+1}. ${s.t}</optio
 $('body').addEventListener('click',e=>{const b=e.target.closest('.q button');if(!b)return;const d=b.closest('.q'),q=STEPS[st.i].quiz[+d.dataset.n],ok=+b.dataset.k===q[2];b.className=ok?'ok':'no';d.querySelector('small').textContent=ok?'Correct. '+q[3]:'Not quite. Try again.'});
 $('next').onclick=()=>{if(!st.done.includes(st.i))st.done.push(st.i);go(st.i+1)};$('back').onclick=()=>go(st.i-1);
 $('pp').onclick=()=>{if(scn){if(!scn.play&&scn.u>=1)scn.u=0;scnPlay(!scn.play)}};$('rw').onclick=()=>{if(scn){scn.u=0;scnPlay(true)}};$('tl').oninput=()=>{if(scn){const v=$('tl').value/1000;scnPlay(false);scn.u=v;scnDraw()}};
+addEventListener('resize',()=>{if(scn)scnDraw()});
 show();window.__c={go,SCN,STEPS};
 </script>
 </body></html>

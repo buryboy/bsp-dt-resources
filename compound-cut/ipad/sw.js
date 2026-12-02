@@ -1,9 +1,10 @@
 // Offline cache for the smart materials design challenge. Bump CACHE when index.html changes.
-const CACHE = 'ipad-compound-cut-c10d236f05a0';
+const CACHE = 'ipad-compound-cut-70490b1745bb';
 const FILES = [
  "./",
  "app.webmanifest",
  "../../book-kit/updater.js",
+ "../../book-kit/three/three.min.js",
  "../../book-kit/icons/compound-cut-180.png",
  "../../book-kit/icons/compound-cut-192.png",
  "../../book-kit/icons/compound-cut-512.png"

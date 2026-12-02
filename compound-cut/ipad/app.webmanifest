@@ -1,0 +1,21 @@
+{
+ "name": "Cutting a 3D shape \u00b7 BSP",
+ "short_name": "3D shape",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#22262b",
+ "theme_color": "#22262b",
+ "icons": [
+  {
+   "src": "../../book-kit/icons/compound-cut-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "../../book-kit/icons/compound-cut-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

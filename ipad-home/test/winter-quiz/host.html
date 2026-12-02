@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter Quiz Host</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the host's desk, then the big Saturday-night reveal
+   IDEA: results envelope opened live on the main screen
+   PICTURE: a podium (3rd, 2nd, 1st) rising from the stage with confetti
+   COLOUR and TYPE: same indigo stage, gold, pink as the player screen; Bowlby One + Nunito
+   LAYOUT: desk = live table of rooms; reveal = full-screen podium steps */
+:root{color-scheme:dark;--bg:#120e33;--stage:#1d1752;--tile:#2a2170;--tile2:#3a2f95;--gold:#ffc93c;--pink:#ff3d8b;--ink:#fff;--mute:#b9b3e8;--right:#18c06a;--wrong:#ff3b4e;--silver:#d9e1ef;--bronze:#e39b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.disp{font-family:'Bowlby One',Impact,sans-serif;font-weight:400;line-height:1.02}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;padding:12px 22px;min-height:48px;font-weight:900;background:var(--pink)}
+button.ghost{background:transparent;border:3px solid var(--tile2);color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.hide{display:none!important}
+.wrap{max-width:1300px;margin:0 auto;padding:clamp(16px,3vw,40px)}
+.gate{min-height:90vh;display:grid;place-items:center;text-align:center}
+.gate form{display:flex;gap:12px;justify-content:center;margin-top:18px}
+.gate input{width:6em;text-align:center;font:900 32px Nunito;background:#0b0826;border:4px solid var(--tile2);border-radius:14px;padding:6px}
+h1{margin:0;font-size:clamp(36px,5vw,64px);color:var(--gold)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.stat{background:var(--stage);border-radius:18px;padding:14px 18px}
+.stat small{display:block;color:var(--mute);font-weight:900}
+.stat b{font-family:'Bowlby One';font-weight:400;font-size:clamp(28px,3vw,44px)}
+.scroll{overflow-x:auto;background:var(--stage);border-radius:18px;padding:6px 10px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid #2f2780;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mute);font-size:14px}
+td.tot{font-family:'Bowlby One';color:var(--gold);font-size:22px}
+td .p{color:var(--gold)}
+td.miss{color:#4c4596}
+.note{color:var(--mute);font-size:15px;font-weight:800;margin-top:10px}
+.warn{background:#3a1030;border:2px solid var(--pink);border-radius:14px;padding:10px 16px;font-weight:800;margin-top:14px}
+/* reveal */
+#reveal{position:fixed;inset:0;background:radial-gradient(1200px 700px at 50% 110%,#3b2fa0 0,var(--bg) 65%);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3vh 3vw;gap:2.5vh;overflow:hidden}
+#reveal h2{margin:0;font-size:clamp(36px,6vw,110px);color:var(--gold);text-shadow:0 8px 0 rgba(0,0,0,.35)}
+#reveal p{margin:0;color:var(--mute);font-weight:900;font-size:clamp(20px,2vw,34px)}
+.rest{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;width:min(1500px,94vw);max-height:62vh;overflow:auto}
+.rest div{background:var(--stage);border-radius:16px;padding:12px 18px;display:flex;justify-content:space-between;gap:10px;font-weight:900;font-size:clamp(18px,1.7vw,28px);animation:up .5s both}
+.rest i{font-style:normal;color:var(--mute);margin-right:10px}
+.rest b{color:var(--gold);font-family:'Bowlby One';font-weight:400}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,2vw,30px);width:min(1400px,94vw);height:62vh}
+.step{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;height:100%}
+.step .who{font-family:'Bowlby One';font-size:clamp(34px,5vw,96px);line-height:1;opacity:0;transform:scale(.4);transition:all .6s cubic-bezier(.3,1.6,.5,1)}
+.step .pts{font-weight:900;font-size:clamp(18px,2vw,34px);color:var(--mute);opacity:0;transition:opacity .4s .3s}
+.step .blk{width:100%;border-radius:20px 20px 0 0;display:grid;place-items:start center;padding-top:18px;font-family:'Bowlby One';font-size:clamp(40px,6vw,110px);color:rgba(0,0,0,.35);transform:scaleY(0);transform-origin:bottom;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.step.on .who{opacity:1;transform:none}.step.on .pts{opacity:1}.step.on .blk{transform:none}
+.s1 .blk{height:62%;background:linear-gradient(var(--gold),#d99a00)}.s2 .blk{height:44%;background:linear-gradient(var(--silver),#9aa6bb)}.s3 .blk{height:30%;background:linear-gradient(var(--bronze),#a8602a)}
+.drum{font-family:'Bowlby One';font-size:clamp(40px,6vw,110px);color:#fff;animation:shake .12s infinite}
+@keyframes shake{25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
+.ctl{position:fixed;right:16px;bottom:14px;display:flex;gap:10px;z-index:12}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:11}
+.over{position:fixed;inset:0;background:rgba(5,4,20,.85);display:grid;place-items:center;z-index:20;padding:20px}
+.over>div{background:var(--stage);border-radius:22px;padding:28px;max-width:520px;text-align:center;display:grid;gap:16px}
+@media(max-width:700px){.stats{grid-template-columns:1fr}.podium{height:55vh}}
+@media(prefers-reduced-motion:reduce){.drum,.rest div{animation:none}.step *{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="gate" id="gate">
+  <div>
+    <h1 class="disp">Winter Quiz host</h1>
+    <p style="color:var(--mute);font-weight:800">Enter the host PIN to see every room's results.</p>
+    <form id="pf"><input id="pin" inputmode="numeric" maxlength="8" type="password" aria-label="Host PIN"><button>Open</button></form>
+    <p class="note" id="perr"></p>
+  </div>
+</section>
+
+<section class="wrap hide" id="desk">
+  <div class="row" style="justify-content:space-between">
+    <h1 class="disp">Results desk</h1>
+    <div class="row"><button id="go" style="font-size:22px">Start the reveal</button><button class="ghost" id="rst">Reset results</button></div>
+  </div>
+  <div id="demo" class="warn hide">Can't reach the results server from here, so this is showing sample classes. On dt.bsphosted.fr it shows the real rooms.</div>
+  <div class="stats">
+    <div class="stat"><small>Rooms reporting</small><b id="nRooms">0</b></div>
+    <div class="stat"><small>Latest round in</small><b id="nRound">–</b></div>
+    <div class="stat"><small>Leader right now</small><b id="lead">–</b></div>
+  </div>
+  <div class="scroll"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="note">Updates every 5 seconds. Gold = perfect round (+3). Only class names and scores are stored.</p>
+</section>
+
+<section id="reveal" class="hide" aria-live="polite"></section>
+<canvas id="cf" class="hide"></canvas>
+<div class="ctl hide" id="ctl"><button id="next" style="font-size:22px">Next</button><button class="ghost" id="exit">Exit</button></div>
+
+<div class="over hide" id="conf"><div>
+  <h2 class="disp" style="margin:0">Wipe all results?</h2>
+  <p style="margin:0;color:var(--mute)">Use this after a trial run. It can't be undone.</p>
+  <div class="row" style="justify-content:center"><button id="yes">Yes, wipe them</button><button class="ghost" id="no">Cancel</button></div>
+</div></div>
+
+<script src="questions.js"></script>
+<script>
+{
+const API = 'api.php';
+const NR = ROUNDS.length;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pin = '', data = {}, demo = false, poll = null;
+
+const SAMPLE = (() => { const d = {}, names = ['7A','7B','7C','8A','8B','8C','9A','9B','9C','10A','10B','11A','11B','12','13'];
+  names.forEach((n,k) => { d[n] = {}; for (let r = 1; r <= NR; r++) { const c = Math.max(2, Math.min(9, Math.round(4 + (k%6) + Math.sin(k*3+r)*2))); d[n][r] = {c, b:c===9?3:0, s:c+(c===9?3:0)}; } });
+  return d; })();
+
+async function load(){
+  try {
+    const r = await fetch(API+'?action=results',{headers:{'X-Host-Pin':pin},cache:'no-store'});
+    if (r.status === 403) return 'pin';
+    const j = await r.json(); if (!j.ok) throw 0;
+    data = j.classes || {}; demo = false;
+  } catch(e) { data = SAMPLE; demo = true; }
+  return 'ok';
+}
+function ranked(){
+  const rows = Object.entries(data).map(([cls, rs]) => {
+    let t = 0, perf = 0, last = 0;
+    for (const [r, v] of Object.entries(rs)) { t += +v.s || 0; if (v.b) perf++; last = Math.max(last, +r); }
+    return {cls, rs, t, perf, last};
+  }).sort((a,b) => b.t - a.t || b.perf - a.perf || a.cls.localeCompare(b.cls, 'en', {numeric:true}));
+  let place = 0, prev = null;
+  rows.forEach((r,i) => { const k = r.t+'|'+r.perf; if (k !== prev) place = i+1; prev = k; r.place = place; });
+  return rows;
+}
+function drawDesk(){
+  const rows = ranked();
+  $('demo').classList.toggle('hide', !demo);
+  $('nRooms').textContent = rows.length;
+  $('nRound').textContent = rows.length ? `Round ${Math.max(...rows.map(r=>r.last))}` : '–';
+  $('lead').textContent = rows[0] ? `${rows[0].cls} · ${rows[0].t}` : '–';
+  $('th').innerHTML = `<th>#</th><th>Class</th>${ROUNDS.map((_,i)=>`<th>R${i+1}</th>`).join('')}<th>Total</th>`;
+  $('tb').innerHTML = rows.map(r => `<tr><td>${r.place}</td><td><b>${esc(r.cls)}</b></td>${ROUNDS.map((_,i)=>{ const v = r.rs[i+1];
+    return v ? `<td>${v.b?`<span class="p">${esc(v.s)}</span>`:esc(v.s)}</td>` : '<td class="miss">–</td>'; }).join('')}<td class="tot">${r.t}</td></tr>`).join('')
+    || `<tr><td colspan="${NR+3}" style="text-align:center;color:var(--mute)">No rooms have reported yet. Results arrive at the end of each round.</td></tr>`;
+}
+
+$('pf').onsubmit = async e => {
+  e.preventDefault(); pin = $('pin').value.trim();
+  const r = await load();
+  if (r === 'pin') { $('perr').textContent = 'That PIN is not right.'; return; }
+  $('gate').classList.add('hide'); $('desk').classList.remove('hide'); drawDesk();
+  poll = setInterval(async () => { if ($('reveal').classList.contains('hide')) { await load(); drawDesk(); } }, 5000);
+};
+$('rst').onclick = () => $('conf').classList.remove('hide');
+$('no').onclick = () => $('conf').classList.add('hide');
+$('yes').onclick = async () => {
+  $('conf').classList.add('hide');
+  try { await fetch(API+'?action=reset',{method:'POST',headers:{'X-Host-Pin':pin}}); } catch(e) {}
+  await load(); drawDesk();
+};
+
+/* ---- sound ---- */
+let ac = null;
+const ctx = () => (ac = ac || new (window.AudioContext||window.webkitAudioContext)());
+function tone(fs, d=.14, type='triangle', vol=.18){ try{ const a=ctx(); fs.forEach((f,k)=>{ const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.value=f; const t=a.currentTime+k*d; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d*1.9); o.connect(g).connect(a.destination); o.start(t); o.stop(t+d*2); }); }catch(e){} }
+function drumroll(sec){ try{ const a=ctx(), n=Math.floor(sec*18); for(let i=0;i<n;i++){ const b=a.createBuffer(1,a.sampleRate*.05,a.sampleRate), ch=b.getChannelData(0); for(let j=0;j<ch.length;j++) ch[j]=(Math.random()*2-1)*(1-j/ch.length); const s=a.createBufferSource(), g=a.createGain(); s.buffer=b; g.gain.value=.12+.25*i/n; s.connect(g).connect(a.destination); s.start(a.currentTime+i/18); } }catch(e){} }
+
+/* ---- confetti ---- */
+const cf = $('cf'), cx = cf.getContext('2d'); let bits = [], raf = null;
+function confetti(){
+  cf.classList.remove('hide'); cf.width = innerWidth; cf.height = innerHeight;
+  const cols = ['#ffc93c','#ff3d8b','#18c06a','#7ad3ff','#fff'];
+  bits = Array.from({length:260}, () => ({x:Math.random()*cf.width, y:-20-Math.random()*cf.height*.6, w:6+Math.random()*8, h:10+Math.random()*10, vy:2+Math.random()*4, vx:-2+Math.random()*4, a:Math.random()*6, va:-.2+Math.random()*.4, c:cols[Math.floor(Math.random()*cols.length)]}));
+  cancelAnimationFrame(raf);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (function step(){ cx.clearRect(0,0,cf.width,cf.height);
+    for (const b of bits) { b.y += b.vy; b.x += b.vx; b.a += b.va; if (b.y > cf.height+20) { b.y = -20; b.x = Math.random()*cf.width; }
+      cx.save(); cx.translate(b.x,b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.w/2,-b.h/2,b.w,b.h); cx.restore(); }
+    raf = requestAnimationFrame(step); })();
+}
+
+/* ---- the reveal: intro → 4th and below → 3rd → 2nd → 1st ---- */
+let step = 0, rows = [], busy = false;
+const group = p => rows.filter(r => r.place === p);
+const podiumPlaces = () => { const ps = [...new Set(rows.map(r=>r.place))]; return ps.slice(0,3); };
+function stage(){
+  const R = $('reveal'), ps = podiumPlaces();
+  if (step === 0) { R.innerHTML = `<p>${rows.length} classrooms · ${NR} rounds · one winner</p><h2 class="disp">The results are in…</h2><p>Press Next (or the space bar) to reveal</p>`; return; }
+  if (step === 1) {
+    const rest = rows.filter(r => !ps.includes(r.place));
+    R.innerHTML = rest.length ? `<h2 class="disp" style="font-size:clamp(30px,4vw,70px)">Great effort, everyone!</h2><div class="rest">${rest.reverse().map((r,i)=>`<div style="animation-delay:${i*60}ms"><span><i>${r.place}${ord(r.place)}</i>${esc(r.cls)}</span><b>${r.t}</b></div>`).join('')}</div>`
+      : `<h2 class="disp">Now for the top three…</h2>`;
+    tone([392,523],.15); return;
+  }
+  if (step === 2) {
+    R.innerHTML = `<h2 class="disp" style="font-size:clamp(30px,4vw,70px)">The podium</h2><div class="podium">${[1,0,2].map(k => { const p = ps[k], g = p ? group(p) : [];
+      return `<div class="step s${k+1}" id="st${k}"><div class="who">${g.map(r=>esc(r.cls)).join(' & ') || '—'}</div><div class="pts">${g[0] ? g[0].t+(g[0].t===1?' point':' points') : ''}</div><div class="blk">${k+1}</div></div>`; }).join('')}</div>`;
+    return reveal(2);
+  }
+  if (step === 3) return reveal(1);
+  if (step === 4) return reveal(0, true);
+}
+function reveal(k, win){
+  const el = $('st'+k); if (!el) return;
+  busy = true; drumroll(win ? 3 : 2);
+  const who = el.querySelector('.who'), keep = who.innerHTML;
+  who.innerHTML = ''; el.querySelector('.blk').style.transform = 'scaleY(1)';
+  const d = document.createElement('div'); d.className = 'drum'; d.textContent = win ? 'And the winner is…' : '…'; d.style.fontSize = win ? '' : 'clamp(40px,6vw,110px)';
+  el.prepend(d);
+  setTimeout(() => { d.remove(); who.innerHTML = keep; el.classList.add('on'); el.querySelector('.blk').style.transform = '';
+    tone(win ? [523,659,784,1047,1319] : [523,659,784], .13); if (win) confetti(); busy = false; }, (win ? 3 : 2)*1000);
+}
+const ord = n => (n%100>=11 && n%100<=13) ? 'th' : ({1:'st',2:'nd',3:'rd'}[n%10] || 'th');
+function next(){ if (busy || step >= 4) return; step++; stage(); }
+$('go').onclick = async () => { await load(); rows = ranked(); if (!rows.length) { drawDesk(); return; }
+  step = 0; $('reveal').classList.remove('hide'); $('ctl').classList.remove('hide'); stage();
+  try { await document.documentElement.requestFullscreen(); } catch(e) {} };
+$('next').onclick = next;
+$('exit').onclick = () => { $('reveal').classList.add('hide'); $('ctl').classList.add('hide'); cf.classList.add('hide'); cancelAnimationFrame(raf); try { document.exitFullscreen(); } catch(e) {} drawDesk(); };
+document.addEventListener('keydown', e => { if ($('reveal').classList.contains('hide')) return; if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); } if (e.key === 'Escape') $('exit').click(); });
+}
+</script>
+</body>
+</html>

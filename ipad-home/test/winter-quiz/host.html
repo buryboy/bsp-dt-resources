@@ -6,17 +6,17 @@
 <title>Winter Quiz Host</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Audiowide&family=Exo+2:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: the host's desk, then the big Saturday-night reveal
    IDEA: results envelope opened live on the main screen
    PICTURE: a podium (3rd, 2nd, 1st) rising from the stage with confetti
-   COLOUR and TYPE: same indigo stage, gold, pink as the player screen; Bowlby One + Nunito
+   COLOUR and TYPE: same indigo stage, gold, pink as the player screen; Monoton, Audiowide + Exo 2
    LAYOUT: desk = live table of rooms; reveal = full-screen podium steps */
-:root{color-scheme:dark;--bg:#120e33;--stage:#1d1752;--tile:#2a2170;--tile2:#3a2f95;--gold:#ffc93c;--pink:#ff3d8b;--ink:#fff;--mute:#b9b3e8;--right:#18c06a;--wrong:#ff3b4e;--silver:#d9e1ef;--bronze:#e39b5b}
+:root{color-scheme:dark;--bg:#0d0221;--stage:rgba(20,6,48,.85);--tile:#1a0838;--tile2:#ff2bd6;--gold:#ffe14d;--pink:#ff2bd6;--cyan:#19f0ff;--ink:#fff;--mute:#b9b3e8;--right:#18c06a;--wrong:#ff3b4e;--silver:#d9e1ef;--bronze:#e39b5b}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
-.disp{font-family:'Bowlby One',Impact,sans-serif;font-weight:400;line-height:1.02}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 'Exo 2',system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.disp{font-family:Audiowide,Impact,sans-serif;font-weight:400;line-height:1.02}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:14px;padding:12px 22px;min-height:48px;font-weight:900;background:var(--pink)}
 button.ghost{background:transparent;border:3px solid var(--tile2);color:var(--mute)}
@@ -25,40 +25,52 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-o
 .wrap{max-width:1300px;margin:0 auto;padding:clamp(16px,3vw,40px)}
 .gate{min-height:90vh;display:grid;place-items:center;text-align:center}
 .gate form{display:flex;gap:12px;justify-content:center;margin-top:18px}
-.gate input{width:6em;text-align:center;font:900 32px Nunito;background:#0b0826;border:4px solid var(--tile2);border-radius:14px;padding:6px}
-h1{margin:0;font-size:clamp(36px,5vw,64px);color:var(--gold)}
+.gate input{width:6em;text-align:center;font:400 32px Audiowide;background:#0b0826;border:4px solid var(--tile2);border-radius:14px;padding:6px}
+h1{margin:0;font-size:clamp(36px,5vw,64px)}
+.disp{font-family:Monoton,Audiowide,sans-serif;color:var(--pink);text-shadow:0 0 6px var(--pink),0 0 22px rgba(255,43,214,.6);letter-spacing:.03em}
+.stat,.scroll{border:2px solid rgba(25,240,255,.5);box-shadow:0 0 14px rgba(25,240,255,.25)}
+.stat b{color:var(--cyan);text-shadow:0 0 10px rgba(25,240,255,.8)}
+button{box-shadow:0 0 18px rgba(255,43,214,.6);color:#fff}button.ghost{box-shadow:none}
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:linear-gradient(#0d0221 0%,#1b0442 45%,#3a0a5c 62%,#0d0221 62.2%)}
+.sky .sun{position:absolute;left:50%;top:62%;width:min(46vw,72vh);aspect-ratio:1;transform:translate(-50%,-62%);border-radius:50%;background:linear-gradient(#ffe14d 10%,#ff8a3d 45%,#ff2bd6 85%);opacity:.38;-webkit-mask:linear-gradient(#000 52%,transparent 52% 55%,#000 55% 63%,transparent 63% 67%,#000 67% 74%,transparent 74% 79%,#000 79% 85%,transparent 85% 91%,#000 91%);mask:linear-gradient(#000 52%,transparent 52% 55%,#000 55% 63%,transparent 63% 67%,#000 67% 74%,transparent 74% 79%,#000 79% 85%,transparent 85% 91%,#000 91%)}
+.sky .floor{position:absolute;left:-50%;right:-50%;top:62%;height:80%;transform-origin:top;transform:perspective(320px) rotateX(62deg);background:linear-gradient(90deg,rgba(255,43,214,.55) 2px,transparent 2px) 0 0/60px 60px,linear-gradient(rgba(25,240,255,.5) 2px,transparent 2px) 0 0/60px 60px;animation:floor 3s linear infinite;opacity:.5}
+@keyframes floor{to{background-position:0 60px,0 60px}}
+@media(prefers-reduced-motion:reduce){.sky .floor{animation:none}}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
 .stat{background:var(--stage);border-radius:18px;padding:14px 18px}
 .stat small{display:block;color:var(--mute);font-weight:900}
-.stat b{font-family:'Bowlby One';font-weight:400;font-size:clamp(28px,3vw,44px)}
+.stat b{font-family:Audiowide;font-weight:400;font-size:clamp(28px,3vw,44px)}
 .scroll{overflow-x:auto;background:var(--stage);border-radius:18px;padding:6px 10px}
 table{border-collapse:collapse;width:100%;min-width:640px}
 th,td{padding:10px 8px;text-align:right;border-bottom:1px solid #2f2780;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 th{color:var(--mute);font-size:14px}
-td.tot{font-family:'Bowlby One';color:var(--gold);font-size:22px}
+td.tot{font-family:Audiowide;color:var(--gold);font-size:22px}
 td .p{color:var(--gold)}
 td.miss{color:#4c4596}
 .note{color:var(--mute);font-size:15px;font-weight:800;margin-top:10px}
 .warn{background:#3a1030;border:2px solid var(--pink);border-radius:14px;padding:10px 16px;font-weight:800;margin-top:14px}
 /* reveal */
-#reveal{position:fixed;inset:0;background:radial-gradient(1200px 700px at 50% 110%,#3b2fa0 0,var(--bg) 65%);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3vh 3vw;gap:2.5vh;overflow:hidden}
-#reveal h2{margin:0;font-size:clamp(36px,6vw,110px);color:var(--gold);text-shadow:0 8px 0 rgba(0,0,0,.35)}
+#reveal{position:fixed;inset:0;background:transparent;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3vh 3vw;gap:2.5vh;overflow:hidden}
+#reveal h2{margin:0;font-size:clamp(36px,6vw,110px)}
+#reveal:not(.hide)~.ctl{}
+body.revealing #desk{visibility:hidden}
 #reveal p{margin:0;color:var(--mute);font-weight:900;font-size:clamp(20px,2vw,34px)}
 .rest{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;width:min(1500px,94vw);max-height:62vh;overflow:auto}
 .rest div{background:var(--stage);border-radius:16px;padding:12px 18px;display:flex;justify-content:space-between;gap:10px;font-weight:900;font-size:clamp(18px,1.7vw,28px);animation:up .5s both}
 .rest i{font-style:normal;color:var(--mute);margin-right:10px}
-.rest b{color:var(--gold);font-family:'Bowlby One';font-weight:400}
+.rest div{border:2px solid rgba(255,43,214,.5);box-shadow:0 0 12px rgba(255,43,214,.3)}
+.rest b{color:var(--gold);text-shadow:0 0 10px var(--gold);font-family:Audiowide;font-weight:400}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,2vw,30px);width:min(1400px,94vw);height:62vh}
 .step{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;height:100%}
-.step .who{font-family:'Bowlby One';font-size:clamp(34px,5vw,96px);line-height:1;opacity:0;transform:scale(.4);transition:all .6s cubic-bezier(.3,1.6,.5,1)}
+.step .who{font-family:Audiowide;color:#fff;text-shadow:0 0 12px var(--cyan),0 0 40px rgba(25,240,255,.7);font-size:clamp(34px,5vw,96px);line-height:1;opacity:0;transform:scale(.4);transition:all .6s cubic-bezier(.3,1.6,.5,1)}
 .step .pts{font-weight:900;font-size:clamp(18px,2vw,34px);color:var(--mute);opacity:0;transition:opacity .4s .3s}
-.step .blk{width:100%;border-radius:20px 20px 0 0;display:grid;place-items:start center;padding-top:18px;font-family:'Bowlby One';font-size:clamp(40px,6vw,110px);color:rgba(0,0,0,.35);transform:scaleY(0);transform-origin:bottom;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.step .blk{width:100%;border-radius:20px 20px 0 0;display:grid;place-items:start center;padding-top:18px;font-family:Audiowide;font-size:clamp(40px,6vw,110px);color:rgba(0,0,0,.35);transform:scaleY(0);transform-origin:bottom;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
 .step.on .who{opacity:1;transform:none}.step.on .pts{opacity:1}.step.on .blk{transform:none}
 .s1 .blk{height:62%;background:linear-gradient(var(--gold),#d99a00)}.s2 .blk{height:44%;background:linear-gradient(var(--silver),#9aa6bb)}.s3 .blk{height:30%;background:linear-gradient(var(--bronze),#a8602a)}
-.drum{font-family:'Bowlby One';font-size:clamp(40px,6vw,110px);color:#fff;animation:shake .12s infinite}
+.drum{font-family:Audiowide;font-size:clamp(40px,6vw,110px);color:#fff;animation:shake .12s infinite}
 @keyframes shake{25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
 .ctl{position:fixed;right:16px;bottom:14px;display:flex;gap:10px;z-index:12}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:11}
@@ -69,6 +81,7 @@ td.miss{color:#4c4596}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><div class="sun"></div><div class="floor"></div></div>
 
 <section class="gate" id="gate">
   <div>
@@ -217,10 +230,10 @@ function reveal(k, win){
 const ord = n => (n%100>=11 && n%100<=13) ? 'th' : ({1:'st',2:'nd',3:'rd'}[n%10] || 'th');
 function next(){ if (busy || step >= 4) return; step++; stage(); }
 $('go').onclick = async () => { await load(); rows = ranked(); if (!rows.length) { drawDesk(); return; }
-  step = 0; $('reveal').classList.remove('hide'); $('ctl').classList.remove('hide'); stage();
+  step = 0; document.body.classList.add('revealing'); $('reveal').classList.remove('hide'); $('ctl').classList.remove('hide'); stage();
   try { await document.documentElement.requestFullscreen(); } catch(e) {} };
 $('next').onclick = next;
-$('exit').onclick = () => { $('reveal').classList.add('hide'); $('ctl').classList.add('hide'); cf.classList.add('hide'); cancelAnimationFrame(raf); try { document.exitFullscreen(); } catch(e) {} drawDesk(); };
+$('exit').onclick = () => { document.body.classList.remove('revealing'); $('reveal').classList.add('hide'); $('ctl').classList.add('hide'); cf.classList.add('hide'); cancelAnimationFrame(raf); try { document.exitFullscreen(); } catch(e) {} drawDesk(); };
 document.addEventListener('keydown', e => { if ($('reveal').classList.contains('hide')) return; if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); } if (e.key === 'Escape') $('exit').click(); });
 }
 </script>

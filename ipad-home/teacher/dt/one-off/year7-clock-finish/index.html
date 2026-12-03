@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Year 7: finishing your clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d1530;--ink:#fbf4ea;--soft:#c9bfd9;--card:#2a2042}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 clamp(15px,1.35vw,26px)/1.35 'Atkinson Hyperlegible',Arial,sans-serif;overflow:hidden;
+ background-image:radial-gradient(circle at 8% 110%,rgba(242,107,33,.22),transparent 40%),radial-gradient(circle at 95% -10%,rgba(255,46,136,.22),transparent 40%)}
+.wrap{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.6vh;padding:2.6vh 2.6vw}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:2vw}
+h1{font:400 clamp(26px,3.4vw,62px)/1.02 'Righteous',sans-serif;margin:0;letter-spacing:.01em}
+h1 span{background:linear-gradient(90deg,#f26b21,#f2b134 30%,#19c3e6 70%,#ff2e88);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--soft);margin-top:.5vh;font-size:1.05em}
+.ctl{display:flex;gap:.6vw}
+.ctl button{font:700 .8em 'Atkinson Hyperlegible',sans-serif;background:#3a2e58;color:var(--ink);border:0;border-radius:999px;padding:.6em 1.1em;cursor:pointer;min-height:44px}
+.ctl button:focus-visible{outline:3px solid #19c3e6}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2.2vh 1.8vw;perspective:1200px}
+.card{position:relative;background:var(--card);border-radius:22px;padding:2.2vh 1.5vw 2vh;display:flex;flex-direction:column;gap:1vh;cursor:pointer;
+ border:3px solid transparent;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .9s,box-shadow .9s,border-color .9s,filter .9s;transform-origin:center}
+.card .top{display:flex;align-items:center;gap:.9vw}
+.num{flex:none;width:2.4em;height:2.4em;border-radius:50%;display:grid;place-items:center;font:400 1.25em 'Righteous',sans-serif;background:var(--c);color:#1d1530}
+.card h2{font:400 clamp(20px,2.1vw,40px)/1.05 'Righteous',sans-serif;margin:0}
+.where{font-weight:700;color:var(--c);font-size:.95em}
+.card ul{margin:0;padding-left:1.15em}
+.card li{margin:.45vh 0}
+.card li b{color:#fff}
+.card.safe{background:#3a1420;border-color:#ff5a5a}
+.grid.run .card{opacity:.5;transform:scale(.96);filter:saturate(.6)}
+.grid.run.rest .card{opacity:1;transform:none;filter:none}
+.grid.run .card.on{opacity:1;filter:none;transform:scale(1.1);z-index:5;border-color:var(--c);
+ box-shadow:0 0 0 6px rgba(0,0,0,.25),0 30px 70px rgba(0,0,0,.6),0 0 60px color-mix(in srgb,var(--c) 55%,transparent)}
+.grid .card:nth-child(1){transform-origin:left top}.grid .card:nth-child(2){transform-origin:center top}.grid .card:nth-child(3){transform-origin:right top}
+.grid .card:nth-child(4){transform-origin:left bottom}.grid .card:nth-child(5){transform-origin:center bottom}.grid .card:nth-child(6){transform-origin:right bottom}
+#packup{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 120%,rgba(143,124,255,.45),transparent 60%),#1d1530;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:4vh 5vw;text-align:center}
+#packup.hide{display:none}
+#packup h2{font:400 clamp(40px,6vw,110px)/1 'Righteous',sans-serif;margin:0;color:#ff2e88}
+#packup ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.4vh 2vw;width:min(1500px,100%);counter-reset:k}
+#packup li{background:#2a2042;border-radius:22px;padding:3vh 2vw;text-align:left;font-size:clamp(18px,1.9vw,36px);display:flex;gap:1.2vw;align-items:center;counter-increment:k}
+#packup li::before{content:counter(k);flex:none;width:2em;height:2em;border-radius:50%;display:grid;place-items:center;background:#8f7cff;color:#1d1530;font:400 1.1em 'Righteous'}
+#packup .clk{font:400 clamp(50px,8vw,150px)/1 'Righteous';color:#fff}
+#packup button{font:700 clamp(16px,1.2vw,22px) 'Atkinson Hyperlegible';background:#3a2e58;color:#fbf4ea;border:0;border-radius:999px;padding:.6em 1.2em;min-height:44px;cursor:pointer}
+@media(max-width:800px){#packup ol{grid-template-columns:1fr}}
+footer{display:flex;align-items:center;justify-content:space-between;gap:2vw;background:#3a1420;border:2px solid #ff5a5a;border-radius:18px;padding:1.4vh 1.6vw}
+footer .hand{font-size:1.1em}footer .hand b{color:#ffd0d0}
+.dots{display:flex;gap:.5vw}.dots i{width:.9em;height:.9em;border-radius:50%;background:#4b3f69;transition:background .5s,transform .5s}.dots i.on{background:var(--c);transform:scale(1.35)}
+@media(prefers-reduced-motion:reduce){.card{transition:opacity .3s,border-color .3s}.grid.run .card.on{transform:none}}
+@media(max-width:800px){body{overflow:auto}.wrap{height:auto}.grid{grid-template-columns:1fr;grid-template-rows:none}.grid.run .card.on{transform:scale(1.03)}header{flex-direction:column;align-items:flex-start}}
+</style></head><body>
+<div class="wrap">
+ <header>
+  <div><h1>Year 7: <span>finishing your clock</span></h1>
+   <div class="sub">Work through the steps in order. Neat and careful beats fast. Last 15 minutes: pack up and record.</div></div>
+  <div class="ctl"><button id="pack" style="background:#ff2e88">Pack up</button><button id="pause">Pause</button><button id="full">Full screen</button></div>
+ </header>
+ <div class="grid run" id="grid"></div>
+ <footer>
+  <div class="hand">⚠️ <b>Goggles and aprons ON</b> whenever you use a machine or a tool. Hair tied back. One person at a machine.</div>
+  <div class="dots" id="dots"></div>
+ </footer>
+</div>
+<div id="packup" class="hide" role="dialog" aria-label="Pack up"><h2>Pack up time</h2><div class="clk" id="pclk">15:00</div><ol><li><span><b>Stop</b> work. Machines off, tools back where they live.</span></li><li><span><b>Wash</b> brushes and pots. Wipe your bench.</span></li><li><span>Work on the shelf, <b>name</b> on it. Hands and HIPS in a labelled bag.</span></li><li><span>iPad booklet: take a <b>photo</b> and write <b>what you did today</b>.</span></li></ol><div style="display:flex;gap:12px"><button id="pback">Back to the steps</button></div></div>
+<script>
+{
+const TASKS = [
+ { c: '#ff2e88', t: 'Colour and paint', w: 'Acrylic paint or pens', p: ['Follow <b>your design</b>', '<b>Thin coats</b>: two thin beats one thick', 'Let each colour <b>dry</b> before the next', 'Clean edges: use a <b>fine brush</b> for details'] },
+ { c: '#f2b134', t: 'Final decorations', w: 'Acrylic pieces, CD, extras', p: ['Lay everything out <b>before</b> you stick', 'Keep the <b>centre clear</b> for the clock and its hands', 'Small amounts of glue, <b>no strings</b> or blobs', 'Let it <b>set</b> before you move it'] },
+ { c: '#19c3e6', t: 'Drill the clock hole', w: '7.5 mm drill · pillar drill', p: ['Mark the <b>centre</b> of the clock face, then dent it with a <b>bradawl</b>', '<b>Scrap wood</b> underneath, work held firmly', '<b>Only with your teacher</b> at the drill', 'Drill <b>straight through</b>, slowly; check the shaft fits'] },
+ { c: '#1b9e8f', t: 'Make the clock hands', w: 'Card template, then HIPS if needed', p: ['Draw a short <b>hour hand</b> and a long <b>minute hand</b>', '<b>Match</b> your theme', 'Cut from <b>HIPS</b> if needed: scissors, or score and snap', 'Check the <b>centre hole</b> fits the shaft'] },
+ { c: '#ff5a5a', t: 'Stay safe', w: 'Every machine, every tool', safe: 1, p: ['<b>Goggles on</b> at the drill', '<b>Apron on</b> for painting', 'Long hair <b>tied back</b>', 'One person at a machine', 'Stop and <b>ask</b> if you are not sure'] },
+ { c: '#8f7cff', t: 'Last 15 minutes', w: 'Pack up, then record', p: ['<b>Stop</b> when your teacher says', 'Tools away, brushes <b>washed</b>, benches wiped', 'Work on the shelf with your <b>name</b> on it', 'Open your <b>iPad booklet</b>: photo + what you did today'] },
+];
+const grid = document.getElementById('grid'), dots = document.getElementById('dots');
+grid.innerHTML = TASKS.map((k, i) => `<div class="card${k.safe ? ' safe' : ''}" style="--c:${k.c}" data-i="${i}"><div class="top"><span class="num">${k.safe ? '!' : i + 1}</span><div><h2>${k.t}</h2><div class="where">${k.w}</div></div></div><ul>${k.p.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+dots.innerHTML = TASKS.map((k) => `<i style="--c:${k.c}"></i>`).join('');
+const cards = [...grid.children], ds = [...dots.children];
+const HOLD = 4200, REST = 2200;
+let i = -1, timer = null, paused = false;
+function light(n) {
+  i = (n + TASKS.length) % TASKS.length;
+  grid.classList.remove('rest');
+  cards.forEach((c, k) => c.classList.toggle('on', k === i)); ds.forEach((d, k) => d.classList.toggle('on', k === i));
+}
+function step() {
+  clearTimeout(timer); if (paused) return;
+  light(i + 1);
+  timer = setTimeout(() => { grid.classList.add('rest'); cards.forEach((c) => c.classList.remove('on')); timer = setTimeout(step, REST); }, HOLD);
+}
+function setPaused(p) { paused = p; document.getElementById('pause').textContent = p ? 'Play' : 'Pause'; if (!p) step(); else clearTimeout(timer); }
+document.getElementById('pause').onclick = () => setPaused(!paused);
+document.getElementById('full').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
+cards.forEach((c) => c.onclick = () => { clearTimeout(timer); light(+c.dataset.i - 0); if (!paused) timer = setTimeout(() => { grid.classList.add('rest'); cards.forEach((x) => x.classList.remove('on')); timer = setTimeout(step, REST); }, HOLD * 2); });
+addEventListener('keydown', (e) => {
+  if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { clearTimeout(timer); light(i + (e.key === 'ArrowRight' ? 1 : -1)); if (!paused) timer = setTimeout(step, HOLD * 2); }
+  if (e.key === 'f' || e.key === 'F') document.getElementById('full').click();
+});
+let pt = null;
+document.getElementById('pack').onclick = () => {
+  const pk = document.getElementById('packup'), clk = document.getElementById('pclk'), end = Date.now() + 15*60*1000;
+  pk.classList.remove('hide'); clearInterval(pt);
+  const upd = () => { const s = Math.max(0, Math.ceil((end - Date.now())/1000)); clk.textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; if (!s) clearInterval(pt); };
+  upd(); pt = setInterval(upd, 500);
+};
+document.getElementById('pback').onclick = () => { clearInterval(pt); document.getElementById('packup').classList.add('hide'); };
+setTimeout(step, 800);
+}
+</script>
+</body></html>

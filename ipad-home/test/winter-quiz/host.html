@@ -95,8 +95,9 @@ body.revealing #desk{visibility:hidden}
 <section class="wrap hide" id="desk">
   <div class="row" style="justify-content:space-between">
     <h1 class="disp">Results desk</h1>
-    <div class="row"><button id="go" style="font-size:22px">Start the reveal</button><button class="ghost" id="rst">Reset results</button></div>
+    <div class="row"><button id="startAll" class="hide" style="font-size:22px;background:#19f0ff;color:#0d0221;box-shadow:0 0 18px #19f0ff">Start all rooms</button><button id="go" style="font-size:22px">Start the reveal</button><button class="ghost" id="rst">Reset results</button></div>
   </div>
+  <p class="note hide" id="startNote"></p>
   <div id="demo" class="warn hide">Can't reach the results server from here, so this is showing sample classes. On dt.bsphosted.fr it shows the real rooms.</div>
   <div class="stats">
     <div class="stat"><small>Rooms reporting</small><b id="nRooms">0</b></div>
@@ -113,7 +114,7 @@ body.revealing #desk{visibility:hidden}
 
 <div class="over hide" id="conf"><div>
   <h2 class="disp" style="margin:0">Wipe all results?</h2>
-  <p style="margin:0;color:var(--mute)">Use this after a trial run. It can't be undone.</p>
+  <p style="margin:0;color:var(--mute)">Use this after a trial run. It can't be undone, and any rooms still open go back to waiting.</p>
   <div class="row" style="justify-content:center"><button id="yes">Yes, wipe them</button><button class="ghost" id="no">Cancel</button></div>
 </div></div>
 
@@ -121,6 +122,7 @@ body.revealing #desk{visibility:hidden}
 <script>
 {
 const API = 'api.php';
+const Z = Object.assign({hostStart:false, title:'Winter Quiz'}, typeof QUIZ !== 'undefined' ? QUIZ : {});
 const NR = ROUNDS.length;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -168,6 +170,15 @@ $('pf').onsubmit = async e => {
   $('gate').classList.add('hide'); $('desk').classList.remove('hide'); drawDesk();
   poll = setInterval(async () => { if ($('reveal').classList.contains('hide')) { await load(); drawDesk(); } }, 5000);
 };
+if (Z.hostStart) {
+  $('startAll').classList.remove('hide'); $('startNote').classList.remove('hide');
+  $('startNote').textContent = 'Rooms wait on a "Get ready" screen until you press Start all rooms. Every room then begins 20 seconds later.';
+  $('startAll').onclick = async () => {
+    try { const r = await fetch(API+'?action=start',{method:'POST',headers:{'X-Host-Pin':pin}}); const j = await r.json();
+      if (j.ok) { const t = new Date(j.start); $('startNote').textContent = `Started: every room begins at ${t.toLocaleTimeString('en-GB')}. Use Reset results to run it again.`; $('startAll').textContent = 'Restart all rooms'; } }
+    catch(e) { $('startNote').textContent = "Couldn't reach the results server."; }
+  };
+}
 $('rst').onclick = () => $('conf').classList.remove('hide');
 $('no').onclick = () => $('conf').classList.add('hide');
 $('yes').onclick = async () => {

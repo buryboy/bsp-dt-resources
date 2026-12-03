@@ -131,22 +131,23 @@ body.critical .flash{animation:strobe 1s infinite}
 <script src="questions.js"></script>
 <script>
 {
-/* ================= SETTINGS ================= */
-const START_AT = '2026-12-11T09:02:00+01:00'; // Paris time. Lobby counts down to this.
-const INTRO = 120, PLAY = 240, GAP = 60;      // seconds: how-to-play, each round, between rounds
-const BONUS = 3;                               // extra points for 9/9 in a round
-const API = 'api.php';
-/* ============================================ */
+/* Settings live in questions.js (QUIZ), so each copy of the quiz only differs there. */
+const Z = Object.assign({id:'winter', startAt:'2026-12-11T09:00:00+01:00', hostStart:false, intro:120, play:240, gap:60, bonus:3, title:'BSP Winter Quiz'}, typeof QUIZ !== 'undefined' ? QUIZ : {});
+const BONUS = Z.bonus, API = 'api.php', HOST_START = !!Z.hostStart;
 
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+const fmt = s => { s = Math.max(0, Math.ceil(s)); const p2 = n => String(n).padStart(2,'0');
+  if (s >= 86400) return `${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h ${p2(Math.floor(s%3600/60))}m`;
+  if (s >= 3600) return `${Math.floor(s/3600)}:${p2(Math.floor(s%3600/60))}:${p2(s%60)}`;
+  return `${Math.floor(s/60)}:${p2(s%60)}`; };
 const mode = location.hash.replace('#','');
-let T = {intro:INTRO, play:PLAY, gap:GAP};
-let start = Date.parse(START_AT);
+let T = {intro:Z.intro, play:Z.play, gap:Z.gap};
+let start = HOST_START ? null : Date.parse(Z.startAt);
 if (mode === 'trial') start = Math.ceil((Date.now()+20000)/1000)*1000;
 if (mode === 'quick') { T = {intro:10, play:45, gap:12}; start = Date.now()+6000; }
-const KEY = 'bspwq:' + (mode || START_AT);
+const local = mode === 'trial' || mode === 'quick';
+const keyFor = () => 'bspwq:' + Z.id + ':' + (mode || (HOST_START ? start : Z.startAt));
 
 /* ---- seeded shuffle so every room sees the same A–D order ---- */
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -158,9 +159,14 @@ const Q = ROUNDS.map((r, ri) => r.qs.map((q, qi) => {
 const NR = ROUNDS.length;
 
 /* ---- state, kept on this device only so a refresh doesn't lose answers ---- */
-let S = { cls:'', ans:{}, sent:{} };
-try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e) {}
-if (mode === 'trial' || mode === 'quick') { S.ans = {}; S.sent = {}; }
+let S, KEY;
+function loadState(){
+  const cls = S ? S.cls : '';
+  KEY = keyFor(); S = { cls, ans:{}, sent:{} };
+  if (!local) { try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e) {} }
+  if (!S.cls) S.cls = cls;
+}
+loadState();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 const answers = r => (S.ans[r] = S.ans[r] || Array(9).fill(null));
 
@@ -171,8 +177,15 @@ async function syncClock(){
     if (j && j.now) offset = j.now - (t0+t1)/2; } catch(e) {}
 }
 const now = () => Date.now() + offset;
+async function pollStart(){
+  if (!HOST_START || local) return;
+  try { const r = await fetch(API+'?action=state',{cache:'no-store'}); const j = await r.json();
+    const st = j && j.start ? +j.start : null;
+    if (st !== start) { start = st; loadState(); render(true); } } catch(e) {}
+}
 
 function phaseAt(t){
+  if (start === null) return {k:'lobby', wait:true};
   let s = (t - start)/1000;
   if (s < 0) return {k:'lobby', left:-s};
   if (s < T.intro) return {k:'intro', left:T.intro-s, total:T.intro};
@@ -221,7 +234,7 @@ function render(force){
   const p = phaseAt(now());
   if (p.k === 'play' || p.k === 'break' || p.k === 'final') for (let r = 0; r < (p.k==='final'?NR:p.r); r++) if (S.cls) closeRound(r);
   if (p.k === 'break' && S.cls) closeRound(p.r);
-  const key = p.k + (p.r ?? '') + (S.cls ? '1' : '0');
+  const key = p.k + (p.r ?? '') + (p.wait ? 'w' : '') + (S.cls ? '1' : '0');
   if (key !== view || force) { view = key; openQ = null; build(p); }
   tick(p);
 }
@@ -240,12 +253,12 @@ function build(p){
   if (!S.cls && p.k !== 'final') { app.innerHTML = joinScreen(p); bindJoin(); return; }
   if (p.k === 'lobby') {
     app.innerHTML = `<div class="frame screen"><div class="bulbs"></div>
-      <h2 class="disp">BSP Winter Quiz</h2>
+      <h2 class="disp">${esc(Z.title)}</h2>
       <p>Playing as <b style="color:#fff">${esc(S.cls)}</b>. Every classroom in school starts at the same moment.</p>
-      <div class="big" id="cd">${fmt(p.left)}</div>
-      <p>until the quiz begins</p>
+      ${p.wait ? `<div class="big" style="font-size:clamp(40px,6vw,110px)">Get ready…</div><p>Waiting for the host to start. The quiz will begin automatically.</p>`
+        : `<div class="big" id="cd">${fmt(p.left)}</div><p>until the quiz begins</p>`}
       <button class="btn ghost" id="chg">Change class</button>
-      ${p.left > 3600 && !mode ? `<p class="foot">Want to try it first? <a href="#quick" style="color:var(--gold)" id="qk">Run a quick practice</a></p>` : ''}
+      ${!p.wait && p.left > 3600 && !mode ? `<p class="foot">Want to try it first? <a href="#quick" style="color:var(--gold)" id="qk">Run a quick practice</a></p>` : ''}
     </div>`;
     document.getElementById('chg').onclick = () => { S.cls=''; save(); render(true); };
     return;
@@ -297,7 +310,7 @@ function build(p){
 function joinScreen(p){
   const late = p.k === 'play' || p.k === 'break';
   return `<div class="frame screen"><div class="bulbs"></div>
-    <h1 class="disp">BSP Winter Quiz</h1>
+    <h1 class="disp">${esc(Z.title)}</h1>
     <p>${late ? 'The quiz has already started — join now and jump straight into the current round.' : 'Type your class to join. Every classroom in school plays at the same time.'}</p>
     <form class="join" id="jf"><input id="ci" maxlength="10" placeholder="e.g. 9B" autocomplete="off" aria-label="Class"><button class="btn">Join</button></form>
     <p class="foot">Only your class name and scores are sent. Nothing about students.</p>
@@ -372,6 +385,7 @@ document.addEventListener('keydown', e => {
 window.addEventListener('hashchange', () => location.reload());
 
 syncClock().then(() => { render(true); flush(); });
+pollStart(); setInterval(pollStart, 3000);
 render(true);
 setInterval(render, 250);
 setInterval(syncClock, 120000);

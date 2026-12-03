@@ -42,6 +42,18 @@ if ($action === 'time') {
   out(['now' => (int) round(microtime(true) * 1000)]);
 }
 
+$stateFile = $dir . '/state.json';
+if ($action === 'state') {
+  $st = @json_decode(@file_get_contents($stateFile) ?: '{}', true);
+  out(['start' => $st['start'] ?? null]);
+}
+if ($action === 'start' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+  if (!pin_ok()) out(['ok' => false, 'error' => 'pin'], 403);
+  $start = (int) round(microtime(true) * 1000) + 20000;
+  file_put_contents($stateFile, json_encode(['start' => $start]), LOCK_EX);
+  out(['ok' => true, 'start' => $start]);
+}
+
 if ($action === 'submit' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $in = json_decode(file_get_contents('php://input'), true);
   if (!is_array($in)) out(['ok' => false, 'error' => 'bad json'], 400);
@@ -71,6 +83,7 @@ if ($action === 'results') {
 if ($action === 'reset' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!pin_ok()) out(['ok' => false, 'error' => 'pin'], 403);
   with_data($file, fn($d) => ['data' => [], 'write' => true]);
+  @unlink($stateFile);
   out(['ok' => true]);
 }
 

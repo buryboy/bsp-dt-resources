@@ -1,0 +1,197 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="robots" content="noindex">
+<title>Topple lab</title>
+<!-- Stability / centre of gravity lab. Real 2D rigid-body physics (planck.js, a Box2D port; local copy, MIT). Nothing is sent anywhere. -->
+<style>
+:root{--bg:#f3f4f8;--ink:#17223a;--soft:#5a6479;--green:#14284b;--blue:#2456a6;--red:#b3261e;--amber:#c79a1e;--line:rgba(23,34,58,.16)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.35 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;-webkit-user-select:none;user-select:none}
+header{background:var(--green);color:#fff;padding:6px 14px;display:flex;gap:12px;align-items:center}header h1{font-size:16px;margin:0;flex:1}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:8px;padding:8px;min-height:0}
+.stage{position:relative;background:#fff;border-radius:14px;overflow:hidden;min-height:0;touch-action:none}.stage canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;left:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{background:rgba(255,255,255,.92);border:2px solid var(--line);border-radius:10px;padding:5px 10px;font-weight:700;font-variant-numeric:tabular-nums}
+.pill small{display:block;font-size:11px;font-weight:600;color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#14284b;color:#fff;padding:14px 20px;border-radius:14px;font-weight:700;font-size:20px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80%}
+.banner.on{opacity:.94}.banner small{display:block;font-size:15px;font-weight:500;margin-top:4px;opacity:.9}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}
+.card{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 5px rgba(0,0,0,.06)}.card h2{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0 0 6px}
+.card p{margin:3px 0;font-size:14.5px}.muted{color:var(--soft);font-size:13.5px!important}
+label.sl{display:block;font-size:14px;margin:6px 0 0}label.sl b{float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--green);margin:2px 0 0;height:26px}
+select,input[type=number]{font:600 15px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;border:2px solid var(--line);border-radius:9px;padding:6px 8px;width:100%;background:#fff;color:var(--ink)}
+.row{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums;margin:2px 0}
+.go{font:800 19px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;border:0;border-radius:12px;padding:13px;background:var(--green);color:#fff;cursor:pointer;width:100%}
+.go.stop{background:var(--red)}.btn2{font:700 15px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;border:2px solid var(--line);background:#fff;border-radius:10px;padding:9px;cursor:pointer;color:var(--ink);width:100%;margin-top:6px}
+.tip{border-left:5px solid var(--amber);padding-left:9px;margin-top:6px!important}
+.seg{display:flex;gap:6px}.seg button{flex:1;font:600 14px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;border:2px solid var(--line);background:#fff;border-radius:9px;padding:7px 4px;cursor:pointer;color:var(--ink)}.seg button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.log{font-size:13.5px;max-height:130px;overflow:auto}.log div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0;font-variant-numeric:tabular-nums}
+@media (max-aspect-ratio:1/1){.wrap{grid-template-columns:1fr;grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}.side{display:grid;grid-template-columns:1fr 1fr;align-content:start}}
+</style></head><body>
+<header><h1>Topple lab: how stable is your desk lamp?</h1></header>
+<div class="wrap">
+ <div class="stage" id="stage"><canvas id="cv"></canvas>
+  <div class="hud"><div class="pill"><small>Tilt</small><span id="hTilt">0.0°</span></div><div class="pill"><small>Centre of gravity</small><span id="hCg">–</span></div><div class="pill"><small>Lamp mass</small><span id="hMass">–</span></div></div>
+  <div class="banner" id="banner"></div>
+ </div>
+ <div class="side">
+  <div class="card"><h2>1 · Design your lamp</h2>
+   <label class="sl">Base width <b id="vW"></b></label><input type="range" id="w" min="80" max="260" step="5" value="180">
+   <label class="sl">Base thickness <b id="vT"></b></label><input type="range" id="t" min="10" max="40" step="2" value="20">
+   <label class="sl" style="margin-bottom:3px">Base material</label>
+   <select id="mat"><option value="0.5">Pine (light)</option><option value="0.75" selected>MDF</option><option value="2.7">Aluminium</option><option value="7.85">Steel (heavy)</option></select>
+   <label class="sl">Stand height <b id="vH"></b></label><input type="range" id="h" min="150" max="500" step="10" value="350">
+   <label class="sl">Arm reach <b id="vR"></b></label><input type="range" id="r" min="0" max="350" step="10" value="150">
+   <label class="sl">Lamp head mass <b id="vS"></b></label><input type="range" id="s" min="100" max="1200" step="50" value="300">
+  </div>
+  <div class="card"><h2>2 · Predict, then test</h2>
+   <p class="muted">The table tilts slowly towards the lamp head. At what angle will your lamp topple?</p>
+   <div class="row" style="gap:8px;align-items:center"><span>My prediction</span><input type="number" id="pred" min="0" max="60" step="1" placeholder="°" style="width:90px"></div>
+   <button type="button" id="go" class="go" style="margin-top:8px">Tilt test ▶</button>
+   <button type="button" class="btn2" id="reset">↺ Stand it back up</button>
+  </div>
+  <div class="card"><h2>Results</h2><div class="log" id="log"><p class="muted">Your tests appear here.</p></div></div>
+  <div class="card"><h2>Why things topple</h2>
+   <p>An object stays up while the line straight down from its <b>centre of gravity</b> (●) lands <b>inside its base</b>. When the line passes the edge it pivots on, it tips over.</p>
+   <p class="tip"><b>More stable:</b> a wider base, a heavier base, a lower centre of gravity, less weight sticking out.</p>
+   <p class="muted">The maths: it tips when tan(tilt) = (distance from CoG to the tipping edge) ÷ (height of the CoG).</p>
+  </div>
+  <div class="card"><h2>Challenge</h2><p>Reach at least <b>250 mm</b>, head at least <b>600 g</b>, and survive a <b>15° tilt</b> with the <b>lightest</b> lamp you can.</p><p id="best" class="muted">Best so far: –</p></div>
+ </div>
+</div>
+<script src="../../vendor/planck/planck.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  // Physics: planck.js (Box2D). World units: 1 = 100 mm, y up. The table stays level in the physics world and
+  // gravity is turned instead; the drawing turns the table so it looks tilted.
+  const pl = window.planck, V = pl.Vec2;
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
+  const deg = (r) => (r * 180) / Math.PI, rad = (d) => (d * Math.PI) / 180, U = 100;
+  const COL = 22, ARM = 14, HEAD_W = 110, HEAD_H = 70, PINE = 0.5; // mm, g/cm³
+  const FLOOR_L = 1300, PIV = { x: -520, y: 0 }; // table runs from the hinge (x = -520 mm) to the right; its top is y = 0
+  const world = window.__world = new pl.World({ gravity: V(0, -9.81) });
+  const table = world.createBody({ type: 'static', position: V((PIV.x + FLOOR_L / 2) / U, -0.4) });
+  table.createFixture({ shape: new pl.Box(FLOOR_L / 2 / U, 0.4), friction: 1 });
+  let rest = 0, lift = null, lamp = null, parts = [], spec = null, tilt = 0, testing = false, tippedAt = null, fallen = false, best = null;
+  try { best = JSON.parse(localStorage.getItem('topple-best') || 'null'); } catch (e) {}
+
+  // masses in grams from real sizes (square base; round stand and arm in pine)
+  function read() {
+    const W = +$('w').value, T = +$('t').value, rho = +$('mat').value, H = +$('h').value, R = +$('r').value, S = +$('s').value;
+    const mBase = (W * W * T * rho) / 1000, mCol = (COL * COL * H * PINE) / 1000, mArm = R ? (ARM * ARM * (R + 20) * PINE) / 1000 : 0;
+    $('vW').textContent = W + ' mm'; $('vT').textContent = T + ' mm'; $('vH').textContent = H + ' mm'; $('vR').textContent = R + ' mm'; $('vS').textContent = S + ' g';
+    return { W, T, rho, H, R, S, mBase, mCol, mArm, mat: $('mat').selectedOptions[0].textContent.split(' (')[0] };
+  }
+  function build() {
+    if (lamp) world.destroyBody(lamp);
+    spec = read();
+    const { W, T, H, R, S } = spec, topY = T + H;
+    lamp = world.createBody({ type: 'dynamic', position: V(0, 0), bullet: true });
+    parts = [];
+    // a box part: centre (x, y) and size (w, h) in mm, y up from the table; density gives it its real mass
+    const box = (x, y, w, h, mass, kind) => { if (mass <= 0) return; const f = lamp.createFixture({ shape: new pl.Box(w / 2 / U, h / 2 / U, V(x / U, y / U), 0), density: mass / ((w / U) * (h / U)), friction: 1, restitution: 0 }); f.kind = kind; parts.push(f); };
+    box(0, T / 2, W, T, spec.mBase, 'base');
+    box(0, T + H / 2, COL, H, spec.mCol, 'col');
+    if (R > 0) box(R / 2, topY - ARM / 2, R + COL, ARM, spec.mArm, 'arm');
+    box(R, topY - ARM - HEAD_H / 2, HEAD_W, HEAD_H, S, 'head');
+    tilt = 0; testing = false; tippedAt = null; lift = null; fallen = false; setGravity();
+    for (let i = 0; i < 120; i++) world.step(1 / 240, 10, 8); // let it settle on the table before any test
+    lamp.setLinearVelocity(V(0, 0)); lamp.setAngularVelocity(0); ui();
+    const m = spec.mBase + spec.mCol + spec.mArm + S;
+    $('hMass').textContent = m >= 1000 ? (m / 1000).toFixed(2) + ' kg' : Math.round(m) + ' g';
+    banner('');
+  }
+  // the theory: centre of gravity and the tilt at which it should tip (towards the lamp head)
+  function theory() {
+    const { W, T, H, R, S, mBase, mCol, mArm } = spec, topY = T + H;
+    const items = [[0, T / 2, mBase], [0, T + H / 2, mCol], [R / 2, topY - ARM / 2, mArm], [R, topY - ARM - HEAD_H / 2, S]];
+    const M = items.reduce((a, i) => a + i[2], 0), x = items.reduce((a, i) => a + i[0] * i[2], 0) / M, y = items.reduce((a, i) => a + i[1] * i[2], 0) / M;
+    const lever = W / 2 - x;
+    return { x, y, M, angle: lever <= 0 ? 0 : deg(Math.atan(lever / y)) };
+  }
+  function setGravity() { world.setGravity(V(9.81 * Math.sin(rad(tilt)), -9.81 * Math.cos(rad(tilt)))); lamp && lamp.setAwake(true); }
+  function ui() {
+    const th = theory();
+    $('hCg').textContent = `${Math.round(th.y)} mm up · ${th.x >= 0 ? Math.round(th.x) + ' mm right' : Math.round(-th.x) + ' mm left'}`;
+    $('go').textContent = testing ? 'Stop ■' : 'Tilt test ▶'; $('go').classList.toggle('stop', testing);
+    $('hTilt').textContent = tilt.toFixed(1) + '°';
+  }
+  function banner(html) { const b = $('banner'); b.innerHTML = html; b.classList.toggle('on', !!html); }
+  function logResult(angle) {
+    const th = theory(), p = $('pred').value === '' ? null : +$('pred').value;
+    const L = $('log'); if (L.querySelector('p')) L.innerHTML = '';
+    const d = document.createElement('div');
+    d.innerHTML = `<span>${spec.W} mm ${spec.mat} base · ${spec.R} mm reach · ${spec.S} g</span><b>${angle == null ? 'stood up to 45°' : angle.toFixed(1) + '°'}</b>`;
+    L.prepend(d);
+    let msg = angle == null ? 'It survived the full 45° tilt!' : angle < 0.5 ? 'Too front-heavy: it falls over even on a flat table!' : `It toppled at ${angle.toFixed(1)}°`;
+    msg += `<small>Theory says ${th.angle.toFixed(1)}°${p != null ? ` · you predicted ${p}°` : ''}</small>`;
+    banner(msg);
+    const ok = spec.R >= 250 && spec.S >= 600 && (angle == null || angle >= 15);
+    if (ok && (!best || th.M < best.M)) { best = { M: th.M, d: `${spec.W} mm ${spec.mat} base, ${spec.T} mm thick, ${spec.H} mm stand` }; try { localStorage.setItem('topple-best', JSON.stringify(best)); } catch (e) {} }
+    showBest();
+  }
+  function showBest() { $('best').innerHTML = best ? `Best so far: <b>${best.M >= 1000 ? (best.M / 1000).toFixed(2) + ' kg' : Math.round(best.M) + ' g'}</b> (${best.d})` : 'Best so far: –'; }
+
+  let last = performance.now();
+  function step(now) {
+    const dt = Math.min(32, now - last) / 1000; last = now;
+    if (testing && tippedAt == null) { tilt = Math.min(45, tilt + dt * 2); setGravity(); if (tilt >= 45) { testing = false; logResult(null); } }
+    for (let i = 0; i < 4; i++) world.step(dt / 4, 10, 8);
+    // note the tilt when it first lifts off its edge, confirm once it has clearly rotated
+    if (testing && tippedAt == null) {
+      const a = Math.abs(lamp.getAngle() - rest), w = Math.abs(lamp.getAngularVelocity());
+      if (a > rad(0.15) && w > 0.002) { if (lift == null) lift = tilt; } else if (a <= rad(0.15)) lift = null;
+      if (a > rad(2)) { tippedAt = lift != null ? lift : tilt; testing = false; fallen = true; logResult(tippedAt); }
+    }
+    ui(); draw();
+    requestAnimationFrame(step);
+  }
+
+  // drawing in mm, y down
+  const P = (v) => ({ x: v.x * U, y: -v.y * U });
+  function verts(f) { return f.getShape().m_vertices.map((v) => P(lamp.getWorldPoint(v))); }
+  function draw() {
+    const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const W = cv.width, H = cv.height;
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H);
+    const sc = Math.min(W / 1150, H / 780), ox = W * 0.5 + 40 * sc, oy = H * 0.86;
+    cx.strokeStyle = 'rgba(36,86,166,.06)'; cx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40 * sc) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, H); cx.stroke(); }
+    for (let y = 0; y < H; y += 40 * sc) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+    cx.setTransform(sc, 0, 0, sc, ox, oy);
+    cx.fillStyle = '#9aa39d'; cx.beginPath(); cx.moveTo(PIV.x - 30, 120); cx.lineTo(PIV.x + 30, 120); cx.lineTo(PIV.x, 0); cx.fill();
+    cx.save(); cx.translate(PIV.x, PIV.y); cx.rotate(rad(tilt)); cx.translate(-PIV.x, -PIV.y);
+    const g = cx.createLinearGradient(0, 0, 0, 34); g.addColorStop(0, '#c99b62'); g.addColorStop(1, '#a87a45');
+    cx.fillStyle = g; cx.fillRect(PIV.x, 0, FLOOR_L, 34); cx.strokeStyle = '#7b5530'; cx.lineWidth = 2; cx.strokeRect(PIV.x, 0, FLOOR_L, 34);
+    for (let x = PIV.x + 60; x < PIV.x + FLOOR_L; x += 140) { cx.beginPath(); cx.moveTo(x, 6); cx.quadraticCurveTo(x + 50, 18, x + 110, 9); cx.strokeStyle = 'rgba(90,60,30,.25)'; cx.stroke(); }
+    const fills = { base: spec.rho > 2 ? '#8e98a3' : spec.rho > 0.6 ? '#b88d5f' : '#e2c48f', col: '#d9b98a', arm: '#d9b98a', head: '#b3261e' };
+    const vs = {};
+    parts.forEach((f) => { const v = verts(f); vs[f.kind] = v; cx.beginPath(); v.forEach((q, i) => (i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y))); cx.closePath(); cx.fillStyle = fills[f.kind]; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = '#1f2a24'; cx.stroke(); });
+    // planck box vertices: 0 bottom-right, 1 top-right, 2 top-left, 3 bottom-left
+    const hd = vs.head;
+    if (!fallen && hd) { cx.save(); cx.globalAlpha = 0.16; cx.fillStyle = '#ffd34d'; cx.beginPath(); cx.moveTo(hd[3].x, hd[3].y); cx.lineTo(hd[0].x, hd[0].y); const hx = (hd[3].x + hd[0].x) / 2; cx.lineTo(hx + 120, 0); cx.lineTo(hx - 120, 0); cx.closePath(); cx.fill(); cx.restore(); }
+    const bl = vs.base[3], br = vs.base[0];
+    const c = P(lamp.getWorldCenter()), gx = Math.sin(rad(tilt)), gy = Math.cos(rad(tilt)), t = gy > 0 ? (0 - c.y) / gy : 0, hit = { x: c.x + gx * t, y: 0 };
+    const inside = hit.x >= Math.min(bl.x, br.x) && hit.x <= Math.max(bl.x, br.x) && !fallen;
+    cx.setLineDash([10, 8]); cx.lineWidth = 3; cx.strokeStyle = inside ? '#1e8a4a' : '#c0392b';
+    cx.beginPath(); cx.moveTo(c.x, c.y); cx.lineTo(hit.x, hit.y); cx.stroke(); cx.setLineDash([]);
+    if (!fallen) { cx.fillStyle = inside ? 'rgba(30,138,74,.22)' : 'rgba(192,57,43,.22)'; cx.fillRect(Math.min(bl.x, br.x), -6, Math.abs(br.x - bl.x), 6); }
+    cx.fillStyle = inside ? '#1e8a4a' : '#c0392b'; cx.beginPath(); cx.arc(hit.x, hit.y - 3, 6, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.strokeStyle = '#1f2a24'; cx.lineWidth = 3; cx.beginPath(); cx.arc(c.x, c.y, 13, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = '#1f2a24'; cx.beginPath(); cx.moveTo(c.x, c.y); cx.arc(c.x, c.y, 13, -Math.PI / 2, 0); cx.lineTo(c.x, c.y); cx.fill(); cx.beginPath(); cx.moveTo(c.x, c.y); cx.arc(c.x, c.y, 13, Math.PI / 2, Math.PI); cx.fill();
+    cx.restore();
+    cx.setTransform(sc, 0, 0, sc, 0, 0);
+    cx.fillStyle = '#5d6862'; cx.font = '600 15px -apple-system, sans-serif'; cx.fillText('gravity', (W / sc) - 92, 120);
+    cx.strokeStyle = '#5d6862'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo((W / sc) - 60, 130); cx.lineTo((W / sc) - 60, 200); cx.stroke();
+    cx.beginPath(); cx.moveTo((W / sc) - 70, 188); cx.lineTo((W / sc) - 60, 204); cx.lineTo((W / sc) - 50, 188); cx.stroke();
+  }
+
+  ['w', 't', 'mat', 'h', 'r', 's'].forEach((id) => $(id).addEventListener('input', build));
+  $('go').onclick = () => { if (testing) { testing = false; return; } if (tippedAt != null || fallen || tilt > 0) build(); banner(''); rest = lamp.getAngle(); testing = true; };
+  $('reset').onclick = build;
+  build(); showBest(); requestAnimationFrame(step);
+})();
+</script>
+</body></html>

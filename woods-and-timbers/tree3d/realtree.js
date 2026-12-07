@@ -105,10 +105,13 @@ function materials(tex,opt){
     float ph=position.x*0.31+position.z*0.27+position.y*0.19;
     transformed.x+=uWind*0.012*position.y*sin(uTime*0.9+ph*0.12);
     transformed.z+=uWind*0.008*position.y*sin(uTime*0.7+ph*0.1+1.0);`;
-  const bark=new T.MeshStandardMaterial({map:tex.bark,normalMap:tex.barkN,roughness:0.95,metalness:0,color:new T.Color(opt.barkTint||0xffffff)});
-  if(tex.barkN)bark.normalScale=new T.Vector2(1.4,1.4);
+  const toon=!!opt.toon;
+  const bark=toon?new T.MeshToonMaterial({map:tex.bark||null,gradientMap:opt.ramp,color:new T.Color(opt.barkTint||0xffffff)})
+    :new T.MeshStandardMaterial({map:tex.bark,normalMap:tex.barkN,roughness:0.95,metalness:0,color:new T.Color(opt.barkTint||0xffffff)});
+  if(!toon&&tex.barkN)bark.normalScale=new T.Vector2(1.4,1.4);
   bark.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='uniform float uTime;uniform float uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',VBARK);};
-  const leaf=new T.MeshStandardMaterial({map:tex.leaf,alphaTest:opt.alphaTest||0.5,side:T.DoubleSide,roughness:0.8,metalness:0,color:new T.Color(opt.leafTint||0xffffff)});
+  const leaf=toon?new T.MeshToonMaterial({map:tex.leaf,gradientMap:opt.ramp,alphaTest:opt.alphaTest||0.5,side:T.DoubleSide,color:new T.Color(opt.leafTint||0xffffff)})
+    :new T.MeshStandardMaterial({map:tex.leaf,alphaTest:opt.alphaTest||0.5,side:T.DoubleSide,roughness:0.8,metalness:0,color:new T.Color(opt.leafTint||0xffffff)});
   leaf.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     s.vertexShader=VPARS+s.vertexShader.replace('#include <begin_vertex>',VLEAF);
     s.fragmentShader='uniform float uAutumn;varying float vRnd;\n'+s.fragmentShader
@@ -118,15 +121,18 @@ function materials(tex,opt){
         float am=clamp(uAutumn*1.7-vRnd*0.7,0.0,1.0);
         vec3 au=mix(vec3(0.90,0.52,0.06),vec3(0.55,0.11,0.03),fract(vRnd*7.3));
         diffuseColor.rgb=mix(diffuseColor.rgb,au*(0.3+lum*2.4),am);
-        diffuseColor.rgb*=0.82+0.36*fract(vRnd*3.7);`);};
+        diffuseColor.rgb*=${toon?'0.9+0.2*step(0.5,fract(vRnd*3.7))':'0.82+0.36*fract(vRnd*3.7)'};`);};
   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:tex.leaf,alphaTest:opt.alphaTest||0.5});
   depth.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=VPARS+s.vertexShader.replace('#include <begin_vertex>',VLEAF);};
-  return{bark,leaf,depth,U};
+  // cartoon style: a dark outline round the trunk and branches (the same mesh, pushed out a little and drawn inside out)
+  const line=new T.MeshBasicMaterial({color:opt.lineColor||0x2a1c12,side:T.BackSide});
+  line.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='uniform float uTime;uniform float uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',VBARK+'\n transformed+=normalize(normal)*'+(opt.lineWidth||0.22).toFixed(3)+';');};
+  return{bark,leaf,depth,line,U,toon};
 }
 function meshes(geo,mats,shadow){
-  const b=new T.Mesh(geo.branches,mats.bark),l=new T.Mesh(geo.leaves,mats.leaf);
+  const b=new T.Mesh(geo.branches,mats.bark),l=new T.Mesh(geo.leaves,mats.leaf),o=new T.Mesh(geo.branches,mats.line);o.frustumCulled=false;o.visible=!!mats.toon;
   b.castShadow=l.castShadow=shadow!==false;b.receiveShadow=true;l.receiveShadow=false;l.customDepthMaterial=mats.depth;l.frustumCulled=b.frustumCulled=false;
-  return{b,l};
+  return{b,l,o};
 }
 return{generate,materials,meshes};
 })();

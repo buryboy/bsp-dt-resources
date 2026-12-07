@@ -1,5 +1,5 @@
 // Offline cache for the iPad version of this activity. Made by book-kit/tools/make_solo_pages.py: do not edit by hand.
-const CACHE = 'ipad-woods-and-timbers-5baec946e5f8';
+const CACHE = 'ipad-woods-and-timbers-45aa17d040f3';
 const FILES = [
  "./",
  "app.webmanifest",
@@ -15,6 +15,13 @@ const FILES = [
  "../../fonts/fonts.css?h=2b91edd6",
  "../../vendor/three/OrbitControls.js?h=02bb4ade",
  "../../vendor/three/three.min.js?h=9274bbce",
+ "../tree3d/oak-bark-n.jpg?h=91c8e616",
+ "../tree3d/oak-bark.jpg?h=053794dc",
+ "../tree3d/oak-leaf.png?h=24451223",
+ "../tree3d/pine-bark-n.jpg?h=f60be6b2",
+ "../tree3d/pine-bark.jpg?h=01389d22",
+ "../tree3d/pine-leaf.png?h=88be36a2",
+ "../tree3d/realtree.js?h=3302cfe6",
  "../../book-kit/install-help.js",
  "../../book-kit/updater.js",
  "../../book-kit/solo-pages.js?h=e80f7906",

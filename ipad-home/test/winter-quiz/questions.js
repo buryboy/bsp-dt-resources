@@ -2,7 +2,7 @@
    the page shuffles the order (the same order in every room). */
 /* Quiz settings: Friday 11 December, 9:00–9:45 (Paris time).
    9:00 how to play (2 min) · 9:02–9:37 seven rounds (4 min + 1 min results) · 9:37 reveal · pack up by 9:45 */
-const QUIZ = {id:'winter-2026', title:'BSP Winter Quiz', startAt:'2026-12-11T09:00:00+01:00', hostStart:false, intro:120, play:240, gap:60, bonus:3};
+const QUIZ = {id:'winter-2026', title:'BSP Winter Quiz', startAt:'2026-12-11T09:00:00+01:00', hostStart:false, intro:120, play:240, gap:60, bonus:3, podium:true};
 
 const ROUNDS = [
  {name:'Film quotes', blurb:'Which film is the line from?', qs:[

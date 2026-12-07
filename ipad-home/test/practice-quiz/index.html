@@ -114,6 +114,24 @@ body.critical .flash{animation:strobe 1s infinite}
 .mini .r{background:rgba(43,255,136,.25);border-color:var(--right);box-shadow:0 0 14px var(--right)}
 .mini .w{background:rgba(255,45,85,.25);border-color:var(--wrong);box-shadow:0 0 14px var(--wrong)}
 .perfect{border:2px solid var(--gold);color:var(--gold);border-radius:14px;padding:6px 22px;font-family:Audiowide;font-size:clamp(22px,2.4vw,40px);box-shadow:0 0 22px var(--gold);text-shadow:0 0 10px var(--gold)}
+.pod-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2vh;padding-top:2vh;position:relative;z-index:1}
+.pod-title{margin:0;font-size:clamp(40px,6vw,110px);text-align:center}
+.pod-title.shake{animation:pshake .12s infinite}
+@keyframes pshake{25%{transform:translate(-4px,2px)}75%{transform:translate(4px,-2px)}}
+.podium{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,2vw,30px);width:min(1400px,94vw);min-height:0}
+.pstep{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:1.2vh;height:100%}
+.pname{font-family:Audiowide;font-size:clamp(30px,4.6vw,90px);line-height:1;color:#fff;text-align:center;opacity:0;transform:scale(.4);transition:all .6s cubic-bezier(.3,1.6,.5,1);text-shadow:0 0 14px var(--cyan),0 0 40px rgba(25,240,255,.7)}
+.ppts{font-family:Audiowide;font-size:clamp(18px,2vw,34px);color:var(--gold);opacity:0;transition:opacity .4s .3s;text-shadow:0 0 10px var(--gold)}
+.pblk{width:100%;border-radius:18px 18px 0 0;display:grid;place-items:start center;padding-top:2vh;font-family:Audiowide;font-size:clamp(50px,7vw,130px);transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.3,1.3,.5,1);border:3px solid;border-bottom:0}
+.pblk span{color:#fff;text-shadow:0 0 16px currentColor}
+.pstep.on .pname{opacity:1;transform:none}.pstep.on .ppts{opacity:1}.pstep.on .pblk{transform:none}
+.p1 .pblk{height:58%;background:linear-gradient(rgba(255,225,77,.55),rgba(255,225,77,.12));border-color:#ffe14d;box-shadow:0 0 40px #ffe14d}
+.p2 .pblk{height:42%;background:linear-gradient(rgba(25,240,255,.45),rgba(25,240,255,.1));border-color:#19f0ff;box-shadow:0 0 30px #19f0ff}
+.p3 .pblk{height:30%;background:linear-gradient(rgba(255,43,214,.45),rgba(255,43,214,.1));border-color:#ff2bd6;box-shadow:0 0 30px #ff2bd6}
+.pmine{font-weight:800;font-size:clamp(20px,2.2vw,40px);background:rgba(20,6,48,.85);border:2px solid var(--pink);box-shadow:0 0 22px var(--pink);border-radius:16px;padding:1.4vh 2vw;text-align:center}
+.pmine b{color:var(--gold)}
+.cf{position:fixed;inset:0;pointer-events:none;z-index:8}
+@media(prefers-reduced-motion:reduce){.pod-title.shake{animation:none}.pname,.pblk{transition:none}}
 .lb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2vh 1.6vw;width:min(1400px,94vw)}
 .lbr{display:flex;align-items:center;gap:1.2vw;background:rgba(25,240,255,.06);border:2px solid var(--m,rgba(25,240,255,.5));box-shadow:0 0 14px color-mix(in srgb,var(--m,#19f0ff) 45%,transparent);border-radius:14px;padding:1.2vh 1.4vw;font-family:Audiowide;font-size:clamp(20px,2.2vw,40px);animation:lbin .5s both}
 .lbr i{font-style:normal;color:var(--m,var(--mute));width:1.6em}
@@ -199,7 +217,7 @@ function phaseAt(t){
   if (s < T.intro) return {k:'intro', left:T.intro-s, total:T.intro};
   s -= T.intro;
   const cyc = T.play + T.gap, r = Math.floor(s/cyc);
-  if (r >= NR) return {k:'final'};
+  if (r >= NR) return {k:'final', e: s - NR*cyc};
   const w = s - r*cyc;
   return w < T.play ? {k:'play', r, left:T.play-w, total:T.play} : {k:'break', r, left:cyc-w, total:T.gap};
 }
@@ -306,6 +324,7 @@ function build(p){
     tone([392,330,262],.18); return;
   }
   if (p.k === 'final') {
+    if (Z.podium) { buildPodium(); return; }
     if (Z.showBoard) {
       app.innerHTML = `<div class="frame screen" style="justify-content:flex-start;padding-top:3vh"><div class="bulbs"></div>
         <h1 class="disp" style="font-size:clamp(40px,5.5vw,100px)">Final scores</h1>
@@ -322,6 +341,69 @@ function build(p){
       <p>Every classroom's results are in. Eyes on the main screen for the big reveal…</p>
     </div>`;
   }
+}
+
+/* ---- Kahoot-style podium on every board, timed by the shared clock so all rooms reveal together ---- */
+const PSTEPS = [0, 5, 10, 16, 21, 31]; // seconds after the end: intro, 3rd, 2nd, drumroll, 1st, your place
+let pRows = null, pStage = -1, pFetching = false;
+function buildPodium(){
+  pStage = -1;
+  app.innerHTML = `<div class="pod-wrap"><h1 class="disp pod-title" id="ptitle">The results are in…</h1>
+    <div class="podium" id="podium">${[2,1,3].map(n => `<div class="pstep p${n}" id="ps${n}"><div class="pname"></div><div class="ppts"></div><div class="pblk"><span>${n}</span></div></div>`).join('')}</div>
+    <div class="pmine hide" id="pmine"></div></div>`;
+  loadPodium();
+}
+async function loadPodium(){
+  if (pFetching) return; pFetching = true;
+  try { const r = await fetch(API+'?action=board',{cache:'no-store'}); const j = await r.json(); if (j.ok) {
+    let place = 0, prev = null; j.rows.forEach((x,i) => { if (x.t !== prev) place = i+1; prev = x.t; x.place = place; });
+    pRows = j.rows; } } catch(e) {}
+  pFetching = false;
+}
+function podiumTick(e){
+  if (!document.getElementById('podium')) return;
+  if (!pRows && e > 1) loadPodium();
+  if (pRows && e < 4.5 && !pFetching && Math.floor(e*2) % 4 === 0) loadPodium(); // refresh until just before the reveal
+  let st = 0; PSTEPS.forEach((t,i) => { if (e >= t) st = i; });
+  if (st === pStage) return;
+  const fresh = pStage >= 0 || e < 2; pStage = st;
+  const places = pRows ? [...new Set(pRows.map(x => x.place))].slice(0,3) : [];
+  const fill = (n) => { const el = document.getElementById('ps'+n), pl = places[n-1], g = pRows ? pRows.filter(x => x.place === pl) : [];
+    el.querySelector('.pname').textContent = g.length ? g.map(x => x.cls).join(' & ') : '—';
+    el.querySelector('.ppts').textContent = g.length ? `${g[0].t} pts` : ''; el.classList.add('on'); };
+  const title = document.getElementById('ptitle');
+  if (st >= 1) fill(3);
+  if (st >= 2) fill(2);
+  if (st >= 4) fill(1);
+  if (st === 0) { title.textContent = 'The results are in…'; if (fresh) drum(4); }
+  if (st === 1) { title.textContent = 'In third place…'; if (fresh) tone([523,659,784],.13); }
+  if (st === 2) { title.textContent = 'In second place…'; if (fresh) tone([587,740,880],.13); }
+  if (st === 3) { title.textContent = 'And the winner is…'; title.classList.add('shake'); if (fresh) drum(5); }
+  if (st >= 4) { title.classList.remove('shake'); title.textContent = places.length ? 'Winter Quiz champions!' : 'Results'; if (fresh && st === 4) { tone([523,659,784,1047,1319],.13); confetti(); } }
+  if (st >= 5) {
+    const me = (S.cls||'').toUpperCase(), mine = pRows && pRows.find(x => x.cls === me), m = document.getElementById('pmine');
+    m.classList.remove('hide');
+    m.innerHTML = mine ? `<b>${esc(mine.cls)}</b> finished <b>${mine.place}${ord(mine.place)}</b> out of ${pRows.length} with <b>${mine.t}</b> points. Well played!`
+      : (pRows ? `${pRows.length} classrooms took part. Well played, everyone!` : 'Results server not reachable. Well played, everyone!');
+  }
+  if (!pRows && st >= 1) title.textContent = 'Waiting for results…';
+}
+const ord = n => (n%100>=11 && n%100<=13) ? 'th' : ({1:'st',2:'nd',3:'rd'}[n%10] || 'th');
+function drum(sec){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const n = Math.floor(sec*18);
+  for (let i=0;i<n;i++){ const b=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate), ch=b.getChannelData(0); for(let j=0;j<ch.length;j++) ch[j]=(Math.random()*2-1)*(1-j/ch.length);
+    const src=ac.createBufferSource(), g=ac.createGain(); src.buffer=b; g.gain.value=.1+.25*i/n; src.connect(g).connect(ac.destination); src.start(ac.currentTime+i/18); } }catch(e){} }
+let cfRaf = null;
+function confetti(){
+  const cv = document.createElement('canvas'); cv.className = 'cf'; document.body.appendChild(cv); const cx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#ffe14d','#ff2bd6','#2bff88','#19f0ff','#fff'];
+  const bits = Array.from({length:240}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.6, w:6+Math.random()*8, h:10+Math.random()*10, vy:2+Math.random()*4, vx:-2+Math.random()*4, a:Math.random()*6, va:-.2+Math.random()*.4, c:cols[Math.floor(Math.random()*cols.length)]}));
+  cancelAnimationFrame(cfRaf);
+  (function step(){ cx.clearRect(0,0,cv.width,cv.height);
+    for (const b of bits) { b.y += b.vy; b.x += b.vx; b.a += b.va; if (b.y > cv.height+20) { b.y = -20; b.x = Math.random()*cv.width; }
+      cx.save(); cx.translate(b.x,b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.w/2,-b.h/2,b.w,b.h); cx.restore(); }
+    cfRaf = requestAnimationFrame(step); })();
 }
 
 let boardTimer = null;
@@ -396,6 +478,7 @@ function answer(r, k){
 }
 
 function tick(p){
+  if (p.k === 'final' && Z.podium) podiumTick(p.e);
   const cd = document.getElementById('cd'); if (cd && p.left !== undefined) cd.textContent = fmt(p.left);
   if (p.k === 'play') {
     const t = document.getElementById('clkT'), b = document.getElementById('clkB'), c = document.getElementById('clk');

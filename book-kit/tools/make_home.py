@@ -3,7 +3,7 @@
 
     python3 book-kit/tools/make_home.py
 
-Writes ipad-home/index.html (the one home page: tools, revision guides, then lesson resources by key stage), teacher/, teacher/dt/ (not linked from home) and one page per GCSE
+Writes ipad-home/index.html (four doors: Tools, KS3, KS4, KS5), one installable page for each of those in ks3/, ks4/, ks5/ and tools/, teacher/, teacher/dt/ (not linked from home) and one page per GCSE
 topic in teacher/dt/gcse/<slug>/. The lesson files themselves (board page, notes sheet, PowerPoint, print pack without
 its answer key) already sit in each topic folder. build_ipad_site.py copies the whole ipad-home folder to the site root.
 No logins, no forms, nothing sent anywhere: plain pages and files.
@@ -246,33 +246,140 @@ self.addEventListener('fetch', (e) => {{
 }});
 """)
 
+# key-stage apps: the home page is four doors (Tools, KS3, KS4, KS5). Each door is a page a student can add to the
+# Home Screen once to get everything in that key stage, or they can open one workbook and add just that.
+# a group is (heading, small print, [workbook folder | ('page', path, title, small print)])
+STAGE_APPS = [
+    ('ks3', 'Key Stage 3', 'KS3', 'Years 7 to 9', '#14284b', '#ffffff', [
+        ('Year 7', '', [('page', 'bridge-lab', 'Bridge lab', 'Bridge Challenge · design it, load it, improve it'), 'winter-wonderland']),
+        ('Year 8', '', ['ks3-electronics', 'circuit-build']),
+        ('Year 9', '', ['tin-can-lamp'])]),
+    ('ks4', 'Key Stage 4', 'KS4', 'GCSE · AQA 8552', '#a81c2b', '#ffffff', [
+        ('Revision', 'Everything for the written paper in one app.', ['gcse-revision']),
+        ('NEA', 'Practise every section before the real thing.', ['nea-practice']),
+        ('Theory workbooks', 'One for each part of the specification.', GCSE_BOOKS),
+        ('Year 10 lessons', 'Single lessons and making tasks.', ['smart-materials-challenge', 'compound-cut', 'thermoform-bauble', ('page', 'christmas-cards', 'Christmas mechanism cards', 'Animated build instructions')])]),
+    ('ks5', 'Key Stage 5', 'KS5', 'A level · Edexcel 9DT0', '#c79a1e', '#14284b', [
+        ('Revision', 'Everything for the written paper in one app.', ['alevel-revision']),
+        ('Year 12', '', ['grooved-pine']),
+        ('Year 13', '', ['critical-path']),
+        ('NEA', '', ['nea-alevel'])]),
+    ('tools', 'Tools', 'Tools', 'Small apps for your iPad', '#22355a', '#ffffff', [
+        ('Tools', 'They run on your iPad. Nothing is uploaded.', ['heic-to-jpeg', 'drawing-to-svg'])]),
+]
+
+
+def stage_apps():
+    """ipad-home/index.html plus ipad-home/ks3, ks4, ks5 and tools: each one a page that can sit on the Home Screen."""
+    import hashlib
+    topnav = lambda here, up: '<div class="doors">' + ''.join(f'<a href="{up}{k}/"{" class=on" if k == here else ""}>{E(s)}</a>' for k, _, s, *_ in STAGE_APPS) + '</div>'
+    head = lambda title, up, extra='': f'''<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>{E(title)} · BSP</title>
+{extra}<link rel="stylesheet" href="{up}site.css">
+</head><body>
+'''
+    foot = '<footer>No sign-in and nothing is collected. Your answers stay on your own iPad.</footer>'
+
+    def flat(groups):
+        return [i for g in groups for i in g[2]]
+
+    def card(it, col, fg, files=None):
+        if isinstance(it, str):
+            f, t, ks, spec = WB[it]
+            if files is not None: files.append(f'../book-kit/icons/{f}-192.png')
+            note = ('AQA ' + spec) if spec[:1].isdigit() else spec
+            return f'<a class="wb" href="../{f}/ipad/"><img src="../book-kit/icons/{f}-192.png" alt=""><span><b>{E(t)}</b><small>{E(note)}</small></span></a>'
+        _, path, t, small = it
+        return f'<a class="wb" href="../{path}/"><span class="let" style="background:{col};color:{fg}">{E(t[0])}</span><span><b>{E(t)}</b><small>{E(small)}</small></span></a>'
+
+    # the four pages
+    for k, name, short, sub, col, fg, groups in STAGE_APPS:
+        d = HOME / k; d.mkdir(exist_ok=True)
+        for n in (180, 192, 512):
+            if (d / f'icon-{n}.png').exists():
+                continue   # icons are kept in the repo, so the site build does not need the drawing library
+            from PIL import Image, ImageDraw, ImageFont
+            font = lambda z: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', z)
+            im = Image.new('RGB', (n, n), '#14284b'); dr = ImageDraw.Draw(im)
+            dr.rectangle([0, n * .80, n, n * .90], fill='#c79a1e'); dr.rectangle([0, n * .90, n, n], fill='#a81c2b')
+            dr.text((n / 2, n * .24), 'D&T', font=font(int(n * .17)), fill='#e6c35a', anchor='mm')
+            dr.text((n / 2, n * .54), short, font=font(int(n * (.34 if len(short) < 4 else .25))), fill='#ffffff', anchor='mm')
+            im.save(d / f'icon-{n}.png')
+        files = ['./', 'index.html', 'app.webmanifest', '../site.css', '../fonts/lexend.css', '../fonts/files/lexend-latin-wght-normal.woff2', 'icon-180.png', 'icon-192.png']
+        n_all = len(flat(groups))
+        n_one = sum(1 for g in groups if len(g[2]) < 3) if len(groups) > 2 else 0
+        one = lambda its: (' one s3' if n_one == 3 else ' one') if n_one and len(its) < 3 else ''
+        secs = ''
+        for h, small, items in groups:
+            secs += (f'<section class="grp{one(items)}"><h2>{E(h)}</h2>' + (f'<p class="sub">{E(small)}</p>' if small else '')
+                     + f'<div class="wbs">{"".join(card(i, col, fg, files) for i in items)}</div></section>')
+        if k != 'tools':
+            tg = STAGE_APPS[-1]
+            secs += f'<section class="grp"><h2>Tools</h2><div class="wbs">{"".join(card(i, tg[4], tg[5], files) for i in flat(tg[6]))}</div></section>'
+        app = f'D&T {short}'
+        body = head(app, '../', f'<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="{E(app)}"><meta name="theme-color" content="#14284b">\n<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">\n') + f'''<header><div class="in"><a class="brand" href="../">THE BRITISH SCHOOL OF PARIS</a><nav><a class="hm" href="../">Design &amp; Technology</a><span class="hm">›</span><b>{E(name)}</b></nav>{topnav(k, "../")}</div></header>
+<main>
+<div class="top"><div><h1>{E(name)}</h1><p class="sub">{E(sub)} · {n_all} {"app" if n_all == 1 else "apps"}</p></div></div>
+<div id="install" class="ksi"><img src="icon-192.png" alt="">
+<div class="say"><b>One icon for all of {E(name)}</b><span>Add this page to your Home Screen and everything below opens from it.</span></div>
+<ol><li>Tap <b>Share</b> in Safari (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>{E(app)}</b> from your Home Screen.</li></ol>
+<p class="or"><b>Only want one?</b> Tap it below, then add that one to your Home Screen in the same way.</p></div>
+<div class="grps">{secs}</div>
+<p class="keep">Your work is saved on this iPad, inside the icon you opened it from, so always open a workbook the same way. New workbooks appear here by themselves.</p>
+</main>
+{foot}
+<script>
+var sa=window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+if(sa){{document.documentElement.classList.add('standalone');try{{localStorage.setItem('bsp-dt-hub',new URL('./',location.href).pathname)}}catch(e){{}}}}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){{}});
+</script>
+</body></html>
+'''
+        (d / 'index.html').write_text(body)
+        (d / 'app.webmanifest').write_text(json.dumps({'name': f'{app} · BSP', 'short_name': app, 'start_url': './', 'scope': '../', 'display': 'standalone', 'background_color': '#f3f4f8', 'theme_color': '#14284b',
+                                                      'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'}, {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}]}, indent=1))
+        hh = hashlib.sha1((body + json.dumps(files)).encode()).hexdigest()[:12]
+        (d / 'sw.js').write_text(f"""// Offline copy of the {name} menu. The page is always fetched fresh when there is internet, so new workbooks appear.
+const CACHE = 'dt-{k}-{hh}';
+const FILES = {json.dumps(sorted(set(files)))};
+self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {{}})))).then(() => self.skipWaiting())); }});
+self.addEventListener('activate', (e) => {{ e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((x) => x.startsWith('dt-{k}-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); }});
+self.addEventListener('fetch', (e) => {{
+  const r = e.request; if (r.method !== 'GET') return;
+  if (r.mode === 'navigate') {{ e.respondWith(fetch(r).then((res) => {{ const cp = res.clone(); caches.open(CACHE).then((c) => c.put('./', cp)); return res; }}).catch(() => caches.match('./'))); return; }}
+  e.respondWith(caches.match(r, {{ ignoreVary: true }}).then((hit) => hit || fetch(r)));
+}});
+""")
+
+    # the home page: four doors
+    doors = ''
+    for k, name, short, sub, col, fg, groups in STAGE_APPS:
+        items = flat(groups)
+        thumbs = ''.join(f'<img src="book-kit/icons/{i}-192.png" alt="">' if isinstance(i, str) else f'<i>{E(i[2][0])}</i>' for i in items[:7])
+        more = f'<em>+{len(items) - 7}</em>' if len(items) > 7 else ''
+        lines = ''.join(f'<li><b>{E(h)}</b> {E(", ".join(WB[i][1] if isinstance(i, str) else i[2] for i in its[:3]))}{" and more" if len(its) > 3 else ""}</li>' for h, _, its in groups) if len(groups) > 1 else ''.join(f'<li>{E(WB[i][1])}: {E(WB[i][3])}</li>' for i in items)
+        doors += (f'<a class="door" href="{k}/" style="--c:{col};--f:{fg}"><span class="dh"><b>{E(name)}</b><small>{E(sub)}</small><u>{len(items)} {"app" if len(items) == 1 else "apps"} ›</u></span>'
+                  f'<span class="db"><span class="th">{thumbs}{more}</span><ul>{lines}</ul></span></a>')
+    (HOME / 'index.html').write_text(head('Design & Technology', '') + f'''<header><div class="in"><span class="brand">THE BRITISH SCHOOL OF PARIS</span><nav><b>Design &amp; Technology</b></nav></div></header>
+<main>
+<div class="top"><div><h1>Design &amp; Technology</h1><p class="sub">Workbooks, revision guides and tools for your iPad. Choose where you are.</p></div></div>
+<div class="doorgrid">{doors}</div>
+<div class="steps"><div><b>1</b><span>Choose your key stage.</span></div><div><b>2</b><span>Add it to your Home Screen for one icon that opens everything, or open a single workbook and add just that.</span></div><div><b>3</b><span>Always open your work from that icon. It is saved on your iPad and works without Wi-Fi.</span></div></div>
+</main>
+{foot}
+</body></html>
+''')
+
+
 def main():
     data = json.loads((HOME / 'data.json').read_text())
     topics = data['topics']
     by_code = {c: t for t in topics for c in t['codes']}
 
-    # landing: one page for everyone. Tools on top, then workbooks by key stage. The teacher pages stay at
-    # teacher/ but nothing here links to them.
-    ks = [x for x in STAGES if x[0] != 'tools']
-    REV = [('gcse-revision', 'GCSE revision', 'AQA 8552 · a booklet for every spec section, self-check and exam practice'),
-           ('alevel-revision', 'A level revision', 'Edexcel 9DT0 · a booklet for every topic, self-check and exam practice')]
-    rev_ids = {r[0] for r in REV}
-    tools = ''.join(wb_card(w[0], '', w[3]) for w in WORKBOOKS if w[2] == 'tools')
-    revs = ''.join(wb_card(f, '', note).replace('<b>' + E(next(w[1] for w in WORKBOOKS if w[0] == f)) + '</b>', '<b>' + E(t) + '</b>') for f, t, note in REV)
-    body = ['<h1>Design &amp; Technology</h1>'
-            '<p class="sub">Tools, revision guides and lesson resources for your iPad. Tap one to open it.</p>',
-            f'<section id="tools" class="toolbar"><h2>Tools</h2><p class="sub">Small apps that run on your iPad. Nothing is uploaded.</p><div class="wbs">{tools}</div></section>',
-            f'<section id="revision"><h2>Revision guides</h2><p class="sub">Everything for the written paper in one app, with your progress in red, amber and green.</p><div class="wbs">{revs}</div></section>',
-            '<h2 class="band">Lesson resources</h2>',
-            '<div class="tabs">' + ''.join(f'<a href="#{k}">{E(n)}</a>' for k, n, _ in ks) + '</div>']
-    for k, n, sub in ks:
-        cards = ''.join(wb_card(w[0], '', ('AQA ' + w[3]) if w[2] == 'ks4' and w[3][0].isdigit() else '') for w in WORKBOOKS if w[2] == k and w[0] not in rev_ids)
-        body.append(f'<section id="{k}"><h2>{E(n)}</h2><p class="sub">{E(sub)}</p><div class="wbs">{cards}</div></section>')
-    body.append('<details class="howto"><summary>How to keep a workbook on your iPad</summary><ol>'
-                '<li>Tap your workbook.</li><li>Follow the steps it shows to add it to your Home Screen. It works without Wi-Fi.</li>'
-                '<li>Always open it from that icon so your work stays together. Tap <b>⟳ Check for updates</b> when your teacher adds new pages: your answers are kept.</li>'
-                '<li>At the end of each page, tap the save button and hand the page in on Showbie.</li></ol></details>')
-    page('index.html', 'Design & Technology', [], ''.join(body), 0)
+    # landing: four doors (Tools, KS3, KS4, KS5), each an installable page. The teacher pages stay at teacher/ but nothing links to them.
+    stage_apps()
     # the old student page now just sends people to the home page
     (HOME / 'student').mkdir(exist_ok=True)
     (HOME / 'student/index.html').write_text('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>BSP Design &amp; Technology</title>'

@@ -74,6 +74,14 @@ if ($action === 'submit' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   out(['ok' => true]);
 }
 
+if ($action === 'board') {
+  $d = with_data($file, fn($d) => ['data' => $d]);
+  $rows = [];
+  foreach ($d as $cls => $rs) { $t = 0; foreach ($rs as $v) $t += (int) ($v['s'] ?? 0); $rows[] = ['cls' => (string) $cls, 't' => $t]; }
+  usort($rows, fn($a, $b) => $b['t'] <=> $a['t'] ?: strnatcmp($a['cls'], $b['cls']));
+  out(['ok' => true, 'rows' => $rows]);
+}
+
 if ($action === 'results') {
   if (!pin_ok()) out(['ok' => false, 'error' => 'pin'], 403);
   $d = with_data($file, fn($d) => ['data' => $d]);

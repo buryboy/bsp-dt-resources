@@ -114,6 +114,14 @@ body.critical .flash{animation:strobe 1s infinite}
 .mini .r{background:rgba(43,255,136,.25);border-color:var(--right);box-shadow:0 0 14px var(--right)}
 .mini .w{background:rgba(255,45,85,.25);border-color:var(--wrong);box-shadow:0 0 14px var(--wrong)}
 .perfect{border:2px solid var(--gold);color:var(--gold);border-radius:14px;padding:6px 22px;font-family:Audiowide;font-size:clamp(22px,2.4vw,40px);box-shadow:0 0 22px var(--gold);text-shadow:0 0 10px var(--gold)}
+.lb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2vh 1.6vw;width:min(1400px,94vw)}
+.lbr{display:flex;align-items:center;gap:1.2vw;background:rgba(25,240,255,.06);border:2px solid var(--m,rgba(25,240,255,.5));box-shadow:0 0 14px color-mix(in srgb,var(--m,#19f0ff) 45%,transparent);border-radius:14px;padding:1.2vh 1.4vw;font-family:Audiowide;font-size:clamp(20px,2.2vw,40px);animation:lbin .5s both}
+.lbr i{font-style:normal;color:var(--m,var(--mute));width:1.6em}
+.lbr span{flex:1;color:#fff;text-align:left}
+.lbr b{font-weight:400;color:var(--gold);text-shadow:0 0 10px rgba(255,225,77,.7)}
+.lbr.me{background:rgba(255,43,214,.22);border-color:var(--pink);box-shadow:0 0 22px var(--pink)}
+@keyframes lbin{from{transform:translateY(20px);opacity:0}}
+@media(max-width:820px){.lb{grid-template-columns:1fr}}
 .foot{color:var(--mute);font-size:14px;font-weight:700}
 .net{position:fixed;right:12px;bottom:10px;z-index:7;font-size:13px;font-weight:800;color:var(--mute);background:rgba(0,0,0,.5);padding:4px 10px;border-radius:10px}
 .cflash{animation:cflash .5s}
@@ -258,7 +266,7 @@ function build(p){
       ${p.wait ? `<div class="big" style="font-size:clamp(40px,6vw,110px)">Get ready…</div><p>Waiting for the host to start. The quiz will begin automatically.</p>`
         : `<div class="big" id="cd">${fmt(p.left)}</div><p>until the quiz begins</p>`}
       <button class="btn ghost" id="chg">Change class</button>
-      ${!p.wait && p.left > 3600 && !mode ? `<p class="foot">Want to try it first? <a href="#quick" style="color:var(--gold)" id="qk">Run a quick practice</a></p>` : ''}
+      ${!p.wait && !Z.showBoard && p.left > 3600 && !mode ? `<p class="foot">Want to try it first? <a href="#quick" style="color:var(--gold)" id="qk">Run a quick practice</a></p>` : ''}
     </div>`;
     document.getElementById('chg').onclick = () => { S.cls=''; save(); render(true); };
     return;
@@ -298,6 +306,15 @@ function build(p){
     tone([392,330,262],.18); return;
   }
   if (p.k === 'final') {
+    if (Z.showBoard) {
+      app.innerHTML = `<div class="frame screen" style="justify-content:flex-start;padding-top:3vh"><div class="bulbs"></div>
+        <h1 class="disp" style="font-size:clamp(40px,5.5vw,100px)">Final scores</h1>
+        <p>${S.cls ? `${esc(S.cls)} scored <b style="color:var(--gold)">${total()}</b>. ` : ''}Every classroom, live:</p>
+        <div class="lb" id="lb"><p>Collecting results…</p></div>
+      </div>`;
+      loadBoard(); clearInterval(boardTimer); boardTimer = setInterval(loadBoard, 4000);
+      return;
+    }
     app.innerHTML = `<div class="frame screen"><div class="bulbs"></div>
       <h1 class="disp">That's a wrap!</h1>
       <p>${S.cls ? `${esc(S.cls)} scored` : 'Final score'}</p>
@@ -305,6 +322,23 @@ function build(p){
       <p>Every classroom's results are in. Eyes on the main screen for the big reveal…</p>
     </div>`;
   }
+}
+
+let boardTimer = null;
+async function loadBoard(){
+  const el = document.getElementById('lb'); if (!el) { clearInterval(boardTimer); return; }
+  try {
+    const r = await fetch(API+'?action=board',{cache:'no-store'}); const j = await r.json(); if (!j.ok) throw 0;
+    const rows = j.rows || []; if (!rows.length) { el.innerHTML = '<p>Collecting results…</p>'; return; }
+    let place = 0, prev = null;
+    rows.forEach((x,i) => { if (x.t !== prev) place = i+1; prev = x.t; x.place = place; });
+    const me = (S.cls||'').toUpperCase();
+    let show = rows.slice(0, 10); const mine = rows.find(x => x.cls === me);
+    if (mine && !show.includes(mine)) show = show.slice(0,9).concat(mine);
+    const medal = ['#ffe14d','#d9e1ef','#e39b5b'];
+    el.innerHTML = show.map((x,i) => `<div class="lbr${x.cls===me?' me':''}" style="animation-delay:${i*60}ms;${x.place<=3?`--m:${medal[x.place-1]}`:''}"><i>${x.place}</i><span>${esc(x.cls)}</span><b>${esc(x.t)}</b></div>`).join('')
+      + (rows.length > show.length ? `<p class="foot">${rows.length} classrooms in total</p>` : '');
+  } catch(e) { el.innerHTML = '<p>Results server not reachable. Your score is shown above.</p>'; }
 }
 
 function joinScreen(p){

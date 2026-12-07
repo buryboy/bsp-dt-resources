@@ -473,6 +473,12 @@ def main():
  {f'<div class="part"><span class="n">3</span><h2>Student workbooks</h2><p>iPad workbooks for this topic. Nothing is collected; students save pages as PDF for Showbie.</p><div class="wbs">{wbs}</div></div>' if wbs else ''}
 </div>'''
         page(f'teacher/dt/gcse/{tp["slug"]}/index.html', tp['title'], [('Home', ''), ('Teachers', 'teacher/'), ('D&T', 'teacher/dt/')], body, 4)
+    # browsers keep site.css for a long time, so every page asks for it by a name that changes whenever the file does
+    import hashlib
+    v = hashlib.sha1((HOME / 'site.css').read_bytes()).hexdigest()[:10]
+    for f in list(HOME.rglob('*.html')) + list(HOME.rglob('sw.js')):
+        t = f.read_text(); n = re.sub(r'site\.css(\?v=\w+)?"', f'site.css?v={v}"', t)
+        if n != t: f.write_text(n)
     print(f'home pages built: {len(topics)} GCSE topics')
 
 

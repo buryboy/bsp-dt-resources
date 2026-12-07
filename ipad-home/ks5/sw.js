@@ -1,6 +1,6 @@
 // Offline copy of the Key Stage 5 menu. The page is always fetched fresh when there is internet, so new workbooks appear.
 const CACHE = 'dt-ks5-fbed941f6ceb';
-const FILES = ["../book-kit/icons/alevel-revision-192.png", "../book-kit/icons/critical-path-192.png", "../book-kit/icons/drawing-to-svg-192.png", "../book-kit/icons/grooved-pine-192.png", "../book-kit/icons/heic-to-jpeg-192.png", "../book-kit/icons/nea-alevel-192.png", "../fonts/files/lexend-latin-wght-normal.woff2", "../fonts/lexend.css", "../site.css", "./", "app.webmanifest", "icon-180.png", "icon-192.png", "index.html"];
+const FILES = ["../book-kit/icons/alevel-revision-192.png", "../book-kit/icons/critical-path-192.png", "../book-kit/icons/drawing-to-svg-192.png", "../book-kit/icons/grooved-pine-192.png", "../book-kit/icons/heic-to-jpeg-192.png", "../book-kit/icons/nea-alevel-192.png", "../fonts/files/lexend-latin-wght-normal.woff2", "../fonts/lexend.css", "../site.css?v=2c9def2f21", "./", "app.webmanifest", "icon-180.png", "icon-192.png", "index.html"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((x) => x.startsWith('dt-ks5-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

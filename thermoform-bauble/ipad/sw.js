@@ -1,5 +1,5 @@
 // Offline cache for the smart materials design challenge. Bump CACHE when index.html changes.
-const CACHE = 'ipad-thermoform-bauble-c80abdc83af3';
+const CACHE = 'ipad-thermoform-bauble-c4f405c7f60f';
 const FILES = [
  "./",
  "app.webmanifest",

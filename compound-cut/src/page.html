@@ -1,5 +1,5 @@
 <!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>Cutting a 3D shape</title>
+<title>Reindeer: cutting a 3D shape</title>
 <style>
 /*FONTS*/
 :root{--ink:#22262b;--mute:#5d6862;--line:rgba(34,38,43,.16);--bg:#f3efe6;--panel:#fff;--wood:#b9791f;--go:#1d6b27}
@@ -20,16 +20,16 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:0;
 .body{flex:1;min-height:0;overflow-y:auto;padding:18px 20px;-webkit-overflow-scrolling:touch}
 .kicker{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--wood);margin:0}.body h2{margin:4px 0 10px;font-size:27px;line-height:1.15}.body p{margin:0 0 12px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tool{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;border-radius:999px;padding:6px 12px 6px 8px;background:#f1ece0}.tool i{width:18px;height:18px;border-radius:50%}
-.tip{background:#fff4d6;border-left:6px solid #e0a020;border-radius:10px;padding:10px 14px;margin:0 0 12px}.tip b{display:block}
-.safe{background:#fde8e6;border-left:6px solid #b3261e;border-radius:10px;padding:10px 14px;margin:0 0 12px}.safe b{display:block;color:#b3261e}.safe ul,.tip ul{margin:4px 0 0;padding-left:20px}
-.nav{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}.nav button{flex:1;min-height:56px;border-radius:14px;font-family:inherit;font-weight:700;font-size:18px;border:1px solid var(--line);background:#fff;color:var(--ink)}.nav .go{flex:2;background:var(--go);border-color:var(--go);color:#fff}.nav button:disabled{opacity:.4}
+.tip{background:#fff4d6;border-left:6px solid #e0a020;border-radius:10px;padding:10px 14px;margin:0 0 12px}.tip>b{display:block}
+.safe{background:#fde8e6;border-left:6px solid #b3261e;border-radius:10px;padding:10px 14px;margin:0 0 12px}.safe>b{display:block;color:#b3261e}.safe ul,.tip ul{margin:4px 0 0;padding-left:20px}
+.nav{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}.nav button{flex:1;min-height:56px;border-radius:14px;font-family:inherit;font-weight:700;font-size:18px;border:1px solid var(--line);background:#fff;color:var(--ink)}.nav .go{flex:2;background:var(--go);border-color:var(--go);color:#fff}.nav button:disabled{opacity:.4}.nav #help{flex:1.25;font-size:15px;background:#fff4d6;border-color:#e0a020}.nav #help.on{background:#e0a020;color:#fff}.body ul,.body ol{margin:0 0 12px;padding-left:22px}.body li{margin:3px 0}
 @media (max-width:820px){.wrap{grid-template-columns:1fr;grid-template-rows:minmax(0,1.1fr) minmax(0,1fr)}header h1 small{display:none}}
 </style></head><body>
-<header><h1>Cutting a 3D shape <small>· Year 10</small></h1><div id="prog"></div><select id="jump" aria-label="Go to step" data-upd-before data-upd-class="plain"></select></header>
+<header><h1>Reindeer <small>· cutting a 3D shape on the Hegner</small></h1><div id="prog"></div><select id="jump" aria-label="Go to step" data-upd-before data-upd-class="plain"></select></header>
 <div class="wrap">
  <div class="stage"><div class="view" id="view"><svg id="svg" viewBox="0 150 1135 610" role="img"></svg><canvas id="gl" hidden></canvas><div id="cap" hidden></div><div id="hud" hidden></div><img id="pic" alt="" hidden><div class="pics" id="pics" hidden></div></div>
   <div class="scrub" id="scrub" hidden><button id="pp" type="button">Pause</button><input id="tl" type="range" min="0" max="1000" value="0" aria-label="Scrub through the animation"><button id="rw" type="button">Start again</button></div></div>
- <div class="card"><div class="body" id="body"></div><div class="nav"><button id="back" type="button">Back</button><button class="go" id="next" type="button">Done, next step</button></div></div>
+ <div class="card"><div class="body" id="body"></div><div class="nav"><button id="help" type="button">I asked for help</button><button id="back" type="button">Back</button><button class="go" id="next" type="button">Done, next step</button></div></div>
 </div>
 <script src="../../book-kit/three/three.min.js"></script>
 <script>
@@ -37,141 +37,141 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:0;
 /*KIT3D*/
 const IMG=/*IMGS*/{};
 const $=id=>document.getElementById(id);
-/* ---------- the block and the shape cut from it (all sizes in cm-ish units) ---------- */
-const L=14,W=6,H=3.2,C=W/2,NL=16;
-const mk=(S,ox,oy)=>(x,y,z)=>[ox+x*S+y*S*.5,oy-z*S-y*S*.3], B=mk(56,150,650);
-const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}, ease=x=>x<0?0:x>1?1:x*x*(3-2*x), ph=(t,a,b)=>ease((t-a)/(b-a));
-const zb=x=>Math.max(0,2*sm(2.6,5.4,x)-1.7*sm(11.2,12.3,x));              // side template: wood is kept above this line
-const hw=x=>.75+2.25*sm(1.2,5.2,Math.abs(x-7.2));                          // top template: half the width
-const nt=x=>x<3.4?1.9*Math.sqrt(1-(x/3.4)**2):x>11.2?1.5*Math.sqrt(Math.max(0,1-((L-x)/2.8)**2)):0; // the U cut into each end
-const XS=[...Array(71)].map((_,i)=>i*.2);
-const pstr=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-// draw a solid as thin layers, bottom to top. kind: block | keep (after the side cut) | waste (the side offcut) | final
-function solid(kind,d=[0,0,0],alpha=1,cols=['#edd6a6','#c39b5c']){if(alpha<=.01)return '';let o=`<g opacity="${alpha.toFixed(2)}">`;const dz=H/NL;
- for(let k=0;k<NL;k++){const z0=k*dz,zm=z0+dz/2,inc=x=>kind==='block'?true:kind==='waste'?zm<zb(x):zm>zb(x);
-  const bands=kind==='final'?[[x=>C+nt(x),x=>C+hw(x)],[x=>C-hw(x),x=>C-nt(x)]]:[[x=>0,x=>W]],polys=[];
-  bands.forEach(([lo,hi])=>{let run=[];const flush=()=>{if(run.length>1)polys.push(run);run=[]};XS.forEach(x=>{if(inc(x)&&hi(x)-lo(x)>.03)run.push(x);else flush()});flush();
-   polys.splice(-999,0);polys.forEach(r=>{if(r.done)return;r.done=1;r.lo=lo;r.hi=hi})});
-  const pts=(r,z)=>pstr(r.map(x=>B(x+d[0],r.hi(x)+d[1],z+d[2])).concat(r.slice().reverse().map(x=>B(x+d[0],r.lo(x)+d[1],z+d[2]))));
-  polys.forEach(r=>{o+=`<polygon points="${pts(r,z0)}" fill="${cols[1]}" stroke="${cols[1]}" stroke-width="1"/>`});polys.forEach(r=>{o+=`<polygon points="${pts(r,z0+dz)}" fill="${cols[0]}" stroke="${cols[0]}" stroke-width=".6"/>`})}
- return o+'</g>'}
-// the pencil lines
-const SIDE=XS.map(x=>[x,0,zb(x)]).filter(p=>p[2]>.02||true);
-const TOP=(()=>{const f=[],xr=XS.filter(x=>x>=11.2),xl=XS.filter(x=>x<=3.4);XS.forEach(x=>f.push([x,C+hw(x),H]));xr.slice().reverse().forEach(x=>f.push([x,C+nt(x),H]));xr.forEach(x=>f.push([x,C-nt(x),H]));
- XS.slice().reverse().forEach(x=>f.push([x,C-hw(x),H]));xl.forEach(x=>f.push([x,C-nt(x),H]));xl.slice().reverse().forEach(x=>f.push([x,C+nt(x),H]));f.push(f[0]);return f})();
-const part=(P,k)=>P.slice(0,Math.max(2,Math.round(P.length*Math.max(0,Math.min(1,k)))));
-const line=(P,k,col='#2b2b2b',w=3.2,d=[0,0,0])=>k<=0?'':`<polyline points="${pstr(part(P,k).map(p=>B(p[0]+d[0],p[1]+d[1],p[2]+d[2])))}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const at=(P,k)=>P[Math.min(P.length-1,Math.round((P.length-1)*Math.max(0,Math.min(1,k))))];
-const pencil=p=>{const a=B(...p);return `<g transform="translate(${a[0].toFixed(1)} ${a[1].toFixed(1)}) rotate(-38)"><path d="M0 0 L16 -7 L16 7z" fill="#e8c9a0"/><path d="M0 0 L7 -3 L7 3z" fill="#2b2b2b"/><rect x="16" y="-7" width="120" height="14" fill="#1d1d1d"/><rect x="136" y="-7" width="16" height="14" fill="#c9ced3"/></g>`};
-const card=(pts,alpha)=>`<polygon points="${pstr(pts)}" fill="#fff" stroke="#9aa3ad" stroke-width="2.5" stroke-linejoin="round" opacity="${alpha.toFixed(2)}" filter="url(#sh)"/>`;
-const DEFS=`<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-opacity=".28"/></filter></defs>`;
-const INK='#22262b', caps=(title,list,cur)=>`<g transform="translate(0 150)"><text x="34" y="50" font-size="32" font-weight="700" fill="${INK}">${title}</text>`+list.map((c,i)=>`<g opacity="${i===cur?1:.34}"><rect x="34" y="${70+i*48}" width="${c.length*13.4+34}" height="40" rx="20" fill="${i===cur?INK:'#5d6862'}"/><text x="51" y="${97+i*48}" font-size="22" font-weight="700" fill="#fff">${c}</text></g>`).join('')+'</g>';
+/* ---------- the block and the two templates. The outlines were traced from a photo of the real card templates. ---------- */
+const RD=/*REIN*/{};
+const L=RD.L,W=RD.W,H=RD.H;
+const snap=(P,hi)=>P.map(([x,v])=>[x<.09?0:x>L-.09?L:x,v<.12?0:v>hi-.12?hi:v]);
+const SIDE2=snap(RD.SIDE,H),FRONT2=snap(RD.FRONT,W);     // side: [along, thickness]   front: [along, width]
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x), ph=(t,a,b)=>ease((t-a)/(b-a));
 const stageOf=(u,m)=>{let k=0;m.forEach((v,i)=>{if(u>=v)k=i});return k};
-const bench=`<polygon points="${pstr([B(-2,-3,0),B(L+2.5,-3,0),B(L+2.5,W+3,0),B(-2,W+3,0)])}" fill="#e2d8c3"/>`;
-const tape=(a)=>a<=0?'':[3,11].map(x=>`<g opacity="${a.toFixed(2)}"><polygon points="${pstr([B(x-.55,0,H+.02),B(x+.55,0,H+.02),B(x+.55,W,H+.02),B(x-.55,W,H+.02)])}" fill="#efe2b8" stroke="#cdbb86" stroke-width="2"/><polygon points="${pstr([B(x-.55,0,0),B(x+.55,0,0),B(x+.55,0,H+.02),B(x-.55,0,H+.02)])}" fill="#e3d4a2" stroke="#cdbb86" stroke-width="2"/></g>`).join('');
-const sideTpl=(d)=>XS.map(x=>B(x+d[0],d[1],H+d[2])).concat(XS.slice().reverse().map(x=>B(x+d[0],d[1],zb(x)+d[2])));
-const SCN={
- traceSide:{dur:8,draw:u=>{const a=ph(u,.02,.24),k=ph(u,.3,.8),off=ph(u,.86,1);return DEFS+bench+solid('block')+line(SIDE,k)+card(sideTpl([0,-.05-4*(1-a)-4*off,0]),Math.min(1,a*3)*(1-off))+(k>0&&k<1?pencil(at(SIDE,k)):'')
-  +caps('Trace the side template',['1. Hold it flat on the side of the block','2. Draw round it with a sharp pencil','3. Lift it off'],stageOf(u,[0,.28,.84]))}},
- traceTop:{dur:9,draw:u=>{const a=ph(u,.02,.22),k=ph(u,.28,.82),off=ph(u,.87,1),dz=.03+3.4*(1-a)+3.4*off;return DEFS+bench+solid('block')+line(SIDE,1)+line(TOP,k)+card(TOP.map(p=>B(p[0],p[1],p[2]+dz)),Math.min(1,a*3)*(1-off))+(k>0&&k<1?pencil(at(TOP,k)):'')
-  +caps('Trace the top template',['1. Lay it on the top of the block','2. Draw round it, into both U shapes','3. Lift it off'],stageOf(u,[0,.26,.85]))}},
- cutSide:{dur:10,draw:u=>{const k=ph(u,.06,.68),d=2.6*ph(u,.76,.96),p=at(SIDE,k),a=B(p[0],-1.1,p[2]),b=B(p[0],W+1.1,p[2]);
-  return DEFS+bench+solid('waste',[0,0,-d],1,['#e6d7b6','#bfa57a'])+solid('keep')+line(TOP,1)+line(SIDE,1,'#2b2b2b',2.2)+line(SIDE,k,'#7a4a12',5)
-  +(k>0&&k<1?`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#55606b" stroke-width="5" stroke-linecap="round"/><circle cx="${a[0]}" cy="${a[1]}" r="8" fill="#1f3f8a"/><circle cx="${b[0]}" cy="${b[1]}" r="8" fill="#1f3f8a"/>`:'')
-  +(d>2.4?`<text x="${B(7,0,-2)[0]}" y="${B(7,-1.6,-2.6)[1]+16}" font-size="24" font-weight="700" fill="${INK}" text-anchor="middle">Keep this offcut. You need it next.</text>`:'')
-  +caps('Cut the side shape',['1. Saw along the side line','2. Stay on the waste side of the line','3. The offcut drops away'],stageOf(u,[0,.3,.74]))}},
- tape:{dur:7,draw:u=>{const d=2.6*(1-ph(u,.05,.4)),t=ph(u,.48,.85);return DEFS+bench+solid('waste',[0,0,-d],1,['#e6d7b6','#bfa57a'])+solid('keep')+line(TOP,1)+line(SIDE,1,'#7a4a12',3.5,[0,0,0])+tape(t)
-  +caps('Tape it back together',['1. Put the offcut back where it came from','2. Wrap masking tape round the block','3. It is a flat block again'],stageOf(u,[0,.44,.86]))}},
- cutTop:{dur:11,draw:u=>{const k=ph(u,.05,.66),f=ph(u,.72,.9),lift=.5*ph(u,.9,1),p=at(TOP,k),a=B(p[0],p[1],-1),b=B(p[0],p[1],H+2.2);
-  return DEFS+bench+solid('final',[0,0,lift])+`<g opacity="${(1-f).toFixed(2)}">`+solid('block',[0,0,0],1)+tape(1)+line(TOP,1,'#2b2b2b',2.2)+line(TOP,k,'#7a4a12',5)+'</g>'
-  +(k>0&&k<1?`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#55606b" stroke-width="5" stroke-linecap="round"/><rect x="${b[0]-13}" y="${b[1]-18}" width="26" height="18" rx="3" fill="#1f3f8a"/>`:'')
-  +(f>=1?`<text x="${B(7,0,0)[0]}" y="${B(7,-2,0)[1]+10}" font-size="24" font-weight="700" fill="${INK}" text-anchor="middle">Two flat cuts make one 3D shape.</text>`:'')
-  +caps('Cut the top shape',['1. Saw round the top line','2. Turn the wood, not the blade','3. Peel off the tape and the waste'],stageOf(u,[0,.3,.7]))}},
- done:{dur:6,draw:u=>DEFS+bench+solid('final',[0,0,.4+.25*Math.sin(u*6.283)])+caps('Your 3D shape',['Cut from the side, then from the top'],0)}
-};
+function cuts(poly,x){const vs=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];if((a[0]>x)!==(b[0]>x))vs.push(a[1]+(x-a[0])/(b[0]-a[0])*(b[1]-a[1]))}
+ vs.sort((p,q)=>p-q);const o=[];for(let i=0;i+1<vs.length;i+=2)if(vs[i+1]-vs[i]>.03)o.push([vs[i],vs[i+1]]);return o}
+const comp=(I,hi)=>{const o=[];let p=0;I.forEach(([a,b])=>{if(a-p>.03)o.push([p,a]);p=b});if(hi-p>.03)o.push([p,hi]);return o};
+// the saw only cuts the parts of each outline that are inside the wood, not the parts that run along an edge of the block
+function runs(P,hi){const edge=(a,b)=>(a[1]===0&&b[1]===0)||(a[1]===hi&&b[1]===hi)||(a[0]===0&&b[0]===0)||(a[0]===L&&b[0]===L),n=P.length;let s=0;for(let i=0;i<n;i++)if(edge(P[i],P[(i+1)%n])){s=(i+1)%n;break}
+ const out=[];let cur=null;for(let k=0;k<n;k++){const a=P[(s+k)%n],b=P[(s+k+1)%n];if(edge(a,b)){if(cur){out.push(cur);cur=null}}else{if(!cur)cur=[a];cur.push(b)}}if(cur)out.push(cur);return out}
+const dense=P=>{const o=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.12));for(let k=0;k<n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}o.push(P[P.length-1]);return o};
+const SR=runs(SIDE2,H).map(dense),FR=runs(FRONT2,W).map(dense);
+const lens=R=>R.map(r=>r.length),share=R=>{const t=lens(R).reduce((a,b)=>a+b,0);let c=0;return R.map(r=>{const a=c/t;c+=r.length;return [a,c/t]})};
+const SSH=share(SR),FSH=share(FR);
+const where=(R,SH,k)=>{k=Math.max(0,Math.min(.9999,k));for(let i=0;i<R.length;i++)if(k<SH[i][1]){const t=(k-SH[i][0])/(SH[i][1]-SH[i][0]);return R[i][Math.min(R[i].length-1,Math.floor(t*R[i].length))]}return R[R.length-1].slice(-1)[0]};
+const INK='#22262b';
+/* flat drawing, used only if the iPad cannot show the 3D models */
+function flat(title){const s=58,ox=160,pts=(P,oy)=>P.map(p=>(ox+p[0]*s).toFixed(0)+','+(oy+p[1]*s).toFixed(0)).join(' ');
+ return `<text x="34" y="200" font-size="32" font-weight="700" fill="${INK}">${title}</text><rect x="${ox}" y="250" width="${L*s}" height="${H*s}" fill="#edd6a6" stroke="#c39b5c" stroke-width="3"/><polygon points="${pts(SIDE2,250)}" fill="#fff" stroke="${INK}" stroke-width="3"/><text x="34" y="330" font-size="22" font-weight="700" fill="${INK}">Side</text>
+ <rect x="${ox}" y="430" width="${L*s}" height="${W*s}" fill="#edd6a6" stroke="#c39b5c" stroke-width="3"/><polygon points="${pts(FRONT2,430)}" fill="#fff" stroke="${INK}" stroke-width="3"/><text x="34" y="600" font-size="22" font-weight="700" fill="${INK}">Front</text>`}
+const CAPS={kit:['What you need',['One pine block, two card templates'],[0]],
+ traceSide:['Draw round the side template',['1. Stand the block with a narrow face up','2. Straight edge of the card on the edge of the wood','3. Draw round it','4. Lift it off'],[0,.12,.3,.84]],
+ traceFront:['Draw round the front template',['1. Lay the block on its wide face','2. Feet at the same end as before','3. Draw round it','4. Lift it off'],[0,.1,.28,.85]],
+ marked:['Check your lines',['One line on a narrow face','One line on a wide face','Feet at the same end on both'],[0,.33,.66]],
+ cutSide:['Cut the side shape',['1. Side line facing up, block flat on the table','2. Feed slowly, turn the wood','3. Each offcut comes away: keep them all'],[0,.08,.72]],
+ tape:['Tape it back together',['1. Put every offcut back in its place','2. Wrap tape round in two places','3. Lay the block on its wide face'],[0,.38,.74]],
+ cutFront:['Cut the front shape',['1. Front line facing up','2. Feed slowly, turn the wood','3. Stop the saw, then peel off tape and waste'],[0,.08,.7]],
+ done:['Your reindeer',['Two flat cuts make one 3D shape'],[0]]};
+const SCN={};Object.keys(CAPS).forEach(k=>SCN[k]={dur:10,cap:CAPS[k],draw:()=>flat(CAPS[k][0])});
+SCN.kit.dur=8;SCN.marked.dur=9;SCN.cutSide.dur=16;SCN.cutFront.dur=18;SCN.tape.dur=11;SCN.done.dur=12;
 /* ---------- steps ---------- */
-const T={tenon:['Tenon saw','#f26a1b'],coping:['Coping saw','#2a4a78'],hegner:['Hegner fret saw','#d2332a'],pencil:['Sharp pencil','#22262b'],tape:['Masking tape','#d8c78f'],sand:['Glasspaper and a cork block','#b08a5a']};
+const T={hegner:['Hegner fret saw','#d2332a'],pencil:['Sharp pencil','#22262b'],tape:['Masking tape','#d8c78f'],sand:['Glasspaper','#b08a5a'],gog:['Safety glasses','#2456a6'],block:['Pine block','#e0b874'],card:['Two card templates','#9aa3ad']};
 const STEPS=[
- {t:'What you are making',pic:'parts',tools:[],text:'<p>You are going to cut a <b>3D shape</b> out of one block of pine, using two card templates: one for the <b>side</b> and one for the <b>top</b>.</p><p>You cut the side shape first. Then you tape the block back together and cut the top shape. Where the two cuts cross, the 3D shape is left.</p>',tip:['Work through in order','Drag the slider under each animation to go through it at your own speed.']},
- {t:'Three saws, three jobs',pics:[['tenon','Tenon saw'],['coping','Coping saw'],['hegner','Hegner fret saw']],tools:['tenon','coping','hegner'],text:'<p><b>Straight lines:</b> the tenon saw, with the orange handle.</p><p><b>Curves:</b> the coping saw, with the wooden handle and blue frame, or the Hegner, the electric fret saw.</p><p>Use a <b>mixture</b>: cut some curves by hand with the coping saw and some on the Hegner.</p>'},
- {t:'Trace the side template',scene:'traceSide',tools:['pencil'],text:'<p>Hold the <b>side template</b> flat against the <b>side</b> of your block. Line its straight edge up with the top edge of the wood.</p><p>Draw round it with a sharp pencil. Press lightly and keep the pencil tight against the card.</p>',tip:['Check before you lift','Is the line complete all the way along? It is hard to put the template back in exactly the same place.']},
- {t:'Trace the top template',scene:'traceTop',tools:['pencil'],text:'<p>Lay the <b>top template</b> on the <b>top</b> of the block. Line its ends up with the ends of your side line.</p><p>Draw all the way round it, including into both U shapes.</p>',tip:['Two faces, two lines','You should now have one line on the side and one on the top. Shade the waste lightly so you know which side of each line to cut.']},
- {t:'Cut the side shape',scene:'cutSide',tools:['tenon','coping','hegner'],text:'<p>Cut along the <b>side line</b> first.</p><p>Use the <b>tenon saw</b> for any straight parts. Use the <b>coping saw</b> or the <b>Hegner</b> for the curves.</p><p>Cut just on the <b>waste side</b> of the line, so you can still see the pencil line when you finish.</p>',tip:['Keep every offcut','Do not throw the waste away. You need it for the next step.']},
- {t:'Using the tenon saw',pic:'tenon',tools:['tenon'],text:'<p>The tenon saw only cuts <b>straight</b>.</p><p>Hold the wood firmly in a vice or against a bench hook. Start with a few gentle pulls backwards to make a groove, then use long, steady strokes.</p>',safe:['Tenon saw','<ul><li>Keep your other hand well away from the line of the blade.</li><li>Let the saw do the work. Do not force it.</li><li>Put it back on its hook when you finish.</li></ul>']},
- {t:'Using the coping saw',pic:'coping',tools:['coping'],text:'<p>The coping saw has a thin blade, so it can follow <b>curves</b>.</p><p>Hold the wood in a vice with the line close to the jaws. Use slow, even strokes and <b>turn the saw gently</b> as the line bends. Keep the blade square to the wood.</p>',tip:['If the blade jams','Stop pushing. Back the blade out a little and carry on with a wider curve. Forcing it snaps the blade.'],safe:['Coping saw','<ul><li>Check the blade is tight before you start.</li><li>Keep fingers out of the path of the blade.</li><li>Tell your teacher if a blade breaks. Do not change it yourself.</li></ul>']},
- {t:'Using the Hegner',pic:'hegner',tools:['hegner'],text:'<p>The Hegner is an electric fret saw. The blade moves up and down. You steer the <b>wood</b>.</p><p>Keep the wood flat on the table. Feed it slowly into the blade and <b>turn the wood</b> to follow the line. Green button to start, red button to stop.</p>',safe:['Hegner: only when your teacher says','<ul><li>Goggles on. Long hair tied back. No loose sleeves.</li><li>One person at the machine.</li><li>Fingers either side of the blade, never in front of it.</li><li>Wait for the blade to stop before you pick up offcuts.</li></ul>']},
- {t:'Tape it back together',scene:'tape',tools:['tape'],text:'<p>Put the offcut back <b>exactly</b> where it came from, then wrap masking tape round the block in two places.</p><p>Now the block is square again. It sits flat on the table, and your top line is ready to cut.</p>',tip:['Why bother?','After the side cut the block is no longer flat underneath. Taping the waste back on stops it rocking while you cut, which keeps the cut square and your fingers safe.']},
- {t:'Cut the top shape',scene:'cutTop',tools:['tenon','coping','hegner'],text:'<p>Turn the block so the <b>top line</b> faces up. Cut all the way round it.</p><p>Again: <b>tenon saw</b> for straight parts, <b>coping saw</b> or <b>Hegner</b> for curves. If you used the Hegner last time, cut some of this by hand.</p><p>When you have been all the way round, peel off the tape. The waste falls away and your 3D shape is left.</p>',tip:['The U shapes','Cut down each side of the U first, then curve round the bottom to join them.']},
- {t:'Sand it smooth',pic:'sand',tools:['sand'],text:'<p>Wrap glasspaper round a <b>cork block</b> for flat faces. Use a folded piece for inside the curves.</p><p>Start with the rough paper to remove saw marks, then finish with the fine paper. Sand <b>along the grain</b>.</p>',tip:['Round the edges','Take the sharp corners off every edge so it feels good in your hand.']},
- {t:'Finished',scene:'done',tools:[],text:'<p>You marked out from two templates, chose the right saw for straight lines and curves, and made a 3D shape from two flat cuts.</p><p><b>Before you pack away:</b> put every saw back on its hook, brush down your bench and put offcuts in the scrap bin.</p>'}
+ {t:'What you are making',pic:'templates',tools:[],text:'<p>You are making a <b>wooden reindeer</b> from one block of pine.</p><p>You have two card templates. The thin one is the reindeer from the <b>side</b>. The wide one, with two antlers and two legs, is the reindeer from the <b>front</b>.</p><p>You draw one on each face of the block, then cut each one out on the Hegner. Where the two cuts cross, the reindeer is left.</p>',tip:['How this guide works','Do one step, then tap <b>Done, next step</b>. Each animation loops. Drag the slider to go through it slowly. Try to work from the guide alone. If you do have to ask, tap <b>I asked for help</b> so we know which step was not clear.']},
+ {t:'Collect your kit',scene:'kit',tools:['block','card','pencil','tape','gog','sand'],text:'<p>Before you start, put all of this on your bench:</p><ul><li>one pine block</li><li>the <b>side</b> template and the <b>front</b> template</li><li>a sharp pencil</li><li>masking tape</li><li>safety glasses</li><li>glasspaper</li></ul><p>Write your <b>initials</b> on one end of the block.</p>',tip:['Which template is which?','<b>Side:</b> thin, one straight edge, a nose sticking out. <b>Front:</b> wide, two antlers at the top, two legs at the bottom.']},
+ {t:'Draw round the side template',scene:'traceSide',tools:['pencil','card'],text:'<p>Stand the block so a <b>narrow face</b> is on top.</p><p>Lay the <b>side template</b> on it. Its long <b>straight edge</b> sits exactly on one long edge of the wood. The <b>feet</b> (the square end) are level with one end of the block.</p><p>Hold the card still with your fingers spread. Draw round it with a sharp pencil, tight against the card.</p>',tip:['Check before you move on','<ul><li>The line is on a <b>narrow</b> face.</li><li>You can see the nose, the curve of the chest and the antler.</li><li>The template did not slip: lay it back on and check.</li></ul>']},
+ {t:'Draw round the front template',scene:'traceFront',tools:['pencil','card'],text:'<p>Roll the block over so a <b>wide face</b> is on top.</p><p>Lay the <b>front template</b> on it, in the middle. The <b>feet go at the same end</b> as the feet on your side line. The antlers go at the same end as the antler.</p><p>Draw all the way round, up between the antlers and up between the legs.</p>',tip:['Check before you move on','<ul><li>Feet at the same end on both drawings.</li><li>The line goes right into the U between the antlers and the arch between the legs.</li></ul>']},
+ {t:'Check your lines',scene:'marked',tools:['pencil'],text:'<p>You should now have <b>two</b> drawings on your block: the side on a narrow face and the front on a wide face.</p><p>Lightly <b>shade the waste</b> on both faces: everything outside the reindeer. The shaded wood is what you cut away.</p>',tip:['If a line is wrong','Rub it out or turn to the opposite face and draw it again. It is much quicker to fix a pencil line than a saw cut.']},
+ {t:'The Hegner: before you cut',pic:'hegner',tools:['hegner','gog'],text:'<p>The Hegner is an electric fret saw. A thin blade moves up and down through the hole in the table. <b>You steer the wood, not the blade.</b></p><ol><li>Put on safety glasses. Tie back long hair, tuck in ties and lanyards.</li><li>Put your block on the table. Lower the <b>hold-down foot</b> (the grey arm) until it just rests on the wood, then tighten its knob.</li><li><b>Green</b> button starts it. <b>Red</b> button stops it.</li></ol>',safe:['Hegner','<ul><li>One person at the machine.</li><li>Fingers flat on the wood, <b>either side</b> of the blade. Never in front of it.</li><li>If the blade snaps or jams, press <b>red</b>, step back and tell your teacher.</li><li>Press red and wait for the blade to stop before you pick up offcuts.</li></ul>']},
+ {t:'Cut the side shape',scene:'cutSide',tools:['hegner','gog'],text:'<p>Stand the block on the Hegner table with the <b>side drawing facing up</b>. Set the hold-down foot. Press green.</p><p>Start from the edge of the block and feed the wood <b>slowly</b> into the blade. Follow the line. On the curves, <b>turn the wood</b> a little at a time and keep feeding.</p><p>Cut just on the <b>waste side</b> of the line, so you can still see the pencil line on the reindeer.</p><p>The waste comes off in several pieces. <b>Keep every piece.</b></p>',tip:['If it goes wrong','<ul><li><b>Blade bending or burning smell:</b> you are pushing too hard. Slow down.</li><li><b>Cannot get round a tight curve:</b> back out along the cut, then come in from the edge from the other direction.</li><li><b>Wandered off the line:</b> stop feeding, turn gently back towards the line. Do not twist the blade.</li></ul>']},
+ {t:'Tape it back together',scene:'tape',tools:['tape'],text:'<p>Press red and wait for the blade to stop.</p><p>Put every offcut back <b>exactly</b> where it came from, so the block is a plain block again. Wrap masking tape tightly round it in two places.</p><p>Try not to cover your front line. If the tape does cover part of it, lay the template back on and draw that part again on the tape.</p>',tip:['Why bother?','Without the offcuts the block would rock on the table and your front drawing would have gaps in it. Taped up, it sits flat and the line is complete.']},
+ {t:'Cut the front shape',scene:'cutFront',tools:['hegner','gog'],text:'<p>Lay the taped block on the table with the <b>front drawing facing up</b>. Reset the hold-down foot. Press green.</p><p>Cut all the way round the front line. Go slowly up into the <b>U between the antlers</b> and the <b>arch between the legs</b>: cut in from the end of the block, round the curve and back out.</p><p>The legs and antlers are thin. Do not force them.</p>',tip:['Order that works well','1. The outside of one side, feet to antlers. 2. The outside of the other side. 3. The arch between the legs. 4. The U between the antlers.']},
+ {t:'Peel and find your reindeer',scene:'done',tools:[],text:'<p>Press red and wait for the blade to stop.</p><p>Peel off the tape. The waste falls away and the reindeer is left in the middle.</p><p>Stand it up. Check it against both templates.</p>',tip:['Something missing?','If a leg or antler has snapped off, keep the piece. It can be glued back with PVA.']},
+ {t:'Sand it smooth',pic:'sand',tools:['sand'],text:'<p>Use the rough glasspaper first to take off the saw marks, then the fine paper.</p><p>Fold the paper to get inside the curves. Sand <b>along the grain</b> where you can. Take the sharp corners off every edge.</p><p>Go gently on the legs and antlers.</p>'},
+ {t:'Finished',pic:'finished',tools:[],text:'<p>You marked out from two templates and made a 3D shape from two flat cuts.</p><p><b>Before you pack away:</b> switch off at the red button, brush down the Hegner table, put offcuts in the scrap bin and templates back in the tray.</p><div id="helpsum"></div>'}
 ];
-/* ---------- the same scenes as lit 3D models (used when WebGL is there) ---------- */
-const CAPS={traceSide:['Trace the side template',['1. Hold it flat on the side of the block','2. Draw round it with a sharp pencil','3. Lift it off'],[0,.28,.84]],
- traceTop:['Trace the top template',['1. Lay it on the top of the block','2. Draw round it, into both U shapes','3. Lift it off'],[0,.26,.85]],
- cutSide:['Cut the side shape',['1. Saw along the side line','2. Stay on the waste side of the line','3. Slide the offcut out and keep it'],[0,.3,.74]],
- tape:['Tape it back together',['1. Put the offcut back where it came from','2. Wrap masking tape round the block','3. It is a flat block again'],[0,.44,.86]],
- cutTop:['Cut the top shape',['1. Feed the wood into the blade','2. Turn the wood, not the blade','3. Peel off the tape and the waste'],[0,.3,.7]],
- done:['Your 3D shape',['Cut from the side, then from the top'],[0]]};
-Object.keys(CAPS).forEach(k=>SCN[k].cap=CAPS[k]);
-if(window.THREE){const T3=THREE,K=Stage3D,P3=(x,y,z)=>new T3.Vector3(x-L/2,z,W/2-y),XF=[...Array(141)].map((_,i)=>i*.1);
- const solid3=(kind,tex,tint=0xffffff)=>{const pos=[],uv=[],bands=kind==='final'?[[x=>C+nt(x),x=>C+hw(x)],[x=>C-hw(x),x=>C-nt(x)]]:[[x=>0,x=>W]],bot=x=>kind==='keep'||kind==='final'?zb(x):0,top=x=>kind==='waste'?zb(x):H;
+/* ---------- 3D models ---------- */
+if(window.THREE){const T3=THREE,K=Stage3D,P3=(x,y,z)=>new T3.Vector3(x-L/2,z,W/2-y),NS=300,XF=[...Array(NS+1)].map((_,i)=>.004+(L-.008)*i/NS);
+ const SC=XF.map(x=>cuts(SIDE2,x)),FC=XF.map(x=>cuts(FRONT2,x));
+ const solid3=(kind,tex,tint=0xffffff)=>{const pos=[],uv=[];
   const quad=(...q)=>[0,1,2,0,2,3].forEach(i=>{const p=q[i],v=P3(...p);pos.push(v.x,v.y,v.z);uv.push(p[0]/L,(p[1]+p[2]*.8)/(W+H*.8))});
-  bands.forEach(([lo,hi])=>{const ok=x=>hi(x)-lo(x)>.03&&top(x)-bot(x)>.03,cap=x=>quad([x,lo(x),bot(x)],[x,hi(x),bot(x)],[x,hi(x),top(x)],[x,lo(x),top(x)]);let open=false;
-   for(let i=0;i<XF.length-1;i++){const a=XF[i],b=XF[i+1];if(!(ok(a)&&ok(b))){if(open){cap(a);open=false}continue}if(!open){cap(a);open=true}
-    quad([a,lo(a),top(a)],[b,lo(b),top(b)],[b,hi(b),top(b)],[a,hi(a),top(a)]);quad([a,lo(a),bot(a)],[a,hi(a),bot(a)],[b,hi(b),bot(b)],[b,lo(b),bot(b)]);
-    quad([a,hi(a),bot(a)],[a,hi(a),top(a)],[b,hi(b),top(b)],[b,hi(b),bot(b)]);quad([a,lo(a),bot(a)],[b,lo(b),bot(b)],[b,lo(b),top(b)],[a,lo(a),top(a)])}
-   if(open)cap(L)});
+  const Y=i=>kind==='final'?FC[i]:[[0,W]],Z=i=>kind==='block'?[[0,H]]:kind==='waste'?comp(SC[i],H):SC[i];
+  const cap=i=>{const x=XF[i];Y(i).forEach(([y0,y1])=>Z(i).forEach(([z0,z1])=>quad([x,y0,z0],[x,y1,z0],[x,y1,z1],[x,y0,z1])))};
+  cap(0);cap(NS);
+  for(let i=0;i<NS;i++){const a=XF[i],b=XF[i+1],Ya=Y(i),Yb=Y(i+1),Za=Z(i),Zb=Z(i+1);if(Ya.length!==Yb.length||Za.length!==Zb.length){cap(i);cap(i+1);continue}
+   Ya.forEach((ya,m)=>{const yb=Yb[m];Za.forEach((za,n)=>{const zb=Zb[n];
+    quad([a,ya[0],za[1]],[b,yb[0],zb[1]],[b,yb[1],zb[1]],[a,ya[1],za[1]]);quad([a,ya[0],za[0]],[a,ya[1],za[0]],[b,yb[1],zb[0]],[b,yb[0],zb[0]]);
+    quad([a,ya[1],za[0]],[a,ya[1],za[1]],[b,yb[1],zb[1]],[b,yb[1],zb[0]]);quad([a,ya[0],za[0]],[b,yb[0],zb[0]],[b,yb[0],zb[1]],[a,ya[0],za[1]])})})}
   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T3.Float32BufferAttribute(uv,2));g.computeVertexNormals();
   return K.sh(new T3.Mesh(g,K.mat(tint,{map:tex,side:T3.DoubleSide,roughness:.78})))};
- const sidePts=SIDE.map(p=>P3(p[0],-.03,p[2])), topPts=TOP.map(p=>P3(p[0],p[1],H+.03));
+ const sideP=p=>P3(p[0],-.03,p[1]),frontP=p=>P3(p[0],p[1],H+.03);
+ const loop=(P,f,r,c)=>K.tube(dense(P.concat([P[0]])).map(f),r,c);
+ const kerfs=(R,f)=>R.map(r=>K.tube(r.map(f),.06,0x6b3f0f));
+ const showRuns=(ms,SH,k)=>ms.forEach((m,i)=>m.userData.show((k-SH[i][0])/(SH[i][1]-SH[i][0])));
  const pencil=()=>{const g=new T3.Group(),tip=new T3.Mesh(new T3.ConeGeometry(.14,.5,12),K.mat(0xe8c9a0));tip.rotation.x=Math.PI;tip.position.y=.25;const lead=new T3.Mesh(new T3.ConeGeometry(.05,.18,8),K.mat(0x222222));lead.rotation.x=Math.PI;lead.position.y=.09;
   const body=K.sh(new T3.Mesh(new T3.CylinderGeometry(.14,.14,3.4,12),K.mat(0x1d1d1d)));body.position.y=2.2;const end=new T3.Mesh(new T3.CylinderGeometry(.15,.15,.4,12),K.mat(0xc9ced3,{metalness:.6,roughness:.3}));end.position.y=4.1;g.add(tip,lead,body,end);return g};
- const tplSide=()=>{const s=new T3.Shape();XS.forEach((x,i)=>i?s.lineTo(x-L/2,H):s.moveTo(x-L/2,H));XS.slice().reverse().forEach(x=>s.lineTo(x-L/2,zb(x)));return K.sh(new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),K.mat(0xffffff,{transparent:true})))};
- const tplTop=()=>{const s=new T3.Shape();TOP.forEach((p,i)=>i?s.lineTo(p[0]-L/2,p[1]-W/2):s.moveTo(p[0]-L/2,p[1]-W/2));const g=new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false});g.rotateX(-Math.PI/2);return K.sh(new T3.Mesh(g,K.mat(0xffffff,{transparent:true})))};
- const copingSaw=()=>{const g=new T3.Group(),half=W/2+1.3,fr=K.mat(0x2a4a78,{metalness:.4,roughness:.45});g.add(new T3.Mesh(new T3.BoxGeometry(.05,.2,half*2),K.mat(0xd7dbdf,{metalness:.8,roughness:.25})));
-  [-1,1].forEach(s=>{const p=K.sh(new T3.Mesh(new T3.BoxGeometry(.2,4.6,.2),fr));p.position.set(0,2.3,s*half);g.add(p)});const bar=K.sh(new T3.Mesh(new T3.BoxGeometry(.2,.2,half*2+.2),fr));bar.position.y=4.6;g.add(bar);
-  const h=K.sh(new T3.Mesh(new T3.CylinderGeometry(.34,.26,2.6,14),K.mat(0xd9a45b,{roughness:.5})));h.rotation.x=Math.PI/2;h.position.set(0,0,half+1.4);g.add(h);return g};
- const tapes=()=>[3,11].map(x=>{const m=K.sh(new T3.Mesh(new T3.BoxGeometry(1.15,H+.09,W+.09),K.mat(0xefe2b8,{roughness:.9,transparent:true})));m.position.copy(P3(x,W/2,H/2));return m});
+ const tplSide=()=>{const s=new T3.Shape();SIDE2.forEach((p,i)=>i?s.lineTo(p[0]-L/2,p[1]):s.moveTo(p[0]-L/2,p[1]));return K.sh(new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),K.mat(0xffffff,{transparent:true})))};
+ const tplFront=()=>{const s=new T3.Shape();FRONT2.forEach((p,i)=>i?s.lineTo(p[0]-L/2,p[1]-W/2):s.moveTo(p[0]-L/2,p[1]-W/2));const g=new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false});g.rotateX(-Math.PI/2);return K.sh(new T3.Mesh(g,K.mat(0xffffff,{transparent:true})))};
+ const tapes=()=>[3.2,10.6].map(x=>{const m=K.sh(new T3.Mesh(new T3.BoxGeometry(1.15,H+.09,W+.09),K.mat(0xefe2b8,{roughness:.9,transparent:true})));m.position.copy(P3(x,W/2,H/2));return m});
+ // the block can lie on its wide face (flat) or stand with the side drawing on top (up). t goes 0 = up, 1 = flat
+ const pose=(B,t)=>{const a=-Math.PI/2*(1-t);B.rotation.x=a;B.position.y=(W/2)*(1-t);B.position.z=(H/2)*(1-t)};
  const setup=(o)=>{const st=K.base(o),tex=K.woodTex();return {st,tex,add:(...m)=>{m.forEach(x=>st.scene.add(x));return m[0]}}};
- SCN.traceSide.build=()=>{const {st,tex,add}=setup({cam:[3,8,23],look:[0,1.3,0]});add(solid3('block',tex));const ln=add(K.tube(sidePts,.035,0x2b2b2b)),tp=add(tplSide()),pc=add(pencil());pc.rotation.set(1.05,0,-.35);
-  st.update=u=>{const a=ph(u,.02,.24),k=ph(u,.3,.8),off=ph(u,.86,1);tp.position.z=W/2+.02+6*(1-a)+6*off;tp.position.y=1.5*off;tp.material.opacity=Math.min(1,a*3)*(1-off);tp.visible=tp.material.opacity>.02;ln.userData.show(k);pc.visible=k>0&&k<1;const p=at(SIDE,k);pc.position.copy(P3(p[0],-.1,p[2]))};return st};
- SCN.traceTop.build=()=>{const {st,tex,add}=setup({cam:[4,15,18],look:[0,1.4,0]});add(solid3('block',tex));add(K.tube(sidePts,.035,0x2b2b2b));const ln=add(K.tube(topPts,.035,0x2b2b2b)),tp=add(tplTop()),pc=add(pencil());pc.rotation.set(.45,0,-.5);
-  st.update=u=>{const a=ph(u,.02,.22),k=ph(u,.28,.82),off=ph(u,.87,1);tp.position.y=H+.02+5*(1-a)+5*off;tp.material.opacity=Math.min(1,a*3)*(1-off);tp.visible=tp.material.opacity>.02;ln.userData.show(k);pc.visible=k>0&&k<1;const p=at(TOP,k);pc.position.copy(P3(p[0],p[1],H+.08))};return st};
- SCN.cutSide.build=()=>{const {st,tex,add}=setup({cam:[6,10,23],look:[0,1.3,1.5]});const ws=add(solid3('waste',tex,0xf4e9cf));add(solid3('keep',tex));add(K.tube(topPts,.03,0x2b2b2b));add(K.tube(sidePts,.025,0x2b2b2b));const kerf=add(K.tube(sidePts,.06,0x6b3f0f)),saw=add(copingSaw());
-  st.update=u=>{const k=ph(u,.06,.68),d=ph(u,.76,.96),p=at(SIDE,k);kerf.userData.show(k);saw.visible=k>0&&k<1;saw.position.copy(P3(p[0],W/2,p[2]));saw.position.z+=Math.sin(u*150)*.7;ws.position.z=5.2*d;return d>.9?'Keep this offcut. You need it next.':''};return st};
- SCN.tape.build=()=>{const {st,tex,add}=setup({cam:[6,10,23],look:[0,1.3,1.5]});const ws=add(solid3('waste',tex,0xf4e9cf));add(solid3('keep',tex));add(K.tube(topPts,.03,0x2b2b2b));add(K.tube(sidePts,.04,0x6b3f0f));const tp=tapes();tp.forEach(m=>add(m));
-  st.update=u=>{const d=1-ph(u,.05,.4),t=ph(u,.48,.85);ws.position.z=5.2*d;tp.forEach((m,i)=>{const s=ph(t,i*.3,.7+i*.3);m.visible=s>.01;m.scale.set(1,1,1);m.material.opacity=s})};return st};
- SCN.cutTop.build=()=>{const {st,tex,add}=setup({cam:[2,22,25],look:[0,1.5,-1],wide:1.5});const tb=K.sh(new T3.Mesh(new T3.BoxGeometry(27,.3,19),K.mat(0x3b3b3b,{roughness:.7})));tb.position.set(0,-.13,0);add(tb);
-  const BX=0,BZ=2.2,steel=K.mat(0xd7dbdf,{metalness:.8,roughness:.25}),blue=K.mat(0x2a4a9a,{roughness:.5}),red=K.mat(0xd2332a,{roughness:.55});
-  const bl=new T3.Mesh(new T3.BoxGeometry(.06,8.4,.14),steel);bl.position.set(BX,4.2,BZ);add(bl);const arm=K.sh(new T3.Mesh(new T3.BoxGeometry(.6,.6,13.5),blue));arm.position.set(BX,8.4,BZ-6.5);add(arm);const cl=K.sh(new T3.Mesh(new T3.BoxGeometry(.5,.9,.5),K.mat(0x222222)));cl.position.set(BX,8.05,BZ);add(cl);
-  const body=K.sh(new T3.Mesh(new T3.BoxGeometry(3.4,8.6,3),red));body.position.set(BX,4.3,BZ-13);add(body);const sw=new T3.Mesh(new T3.BoxGeometry(1.5,2,.4),K.mat(0xf2c200));sw.position.set(BX,7,BZ-11.4);add(sw);
-  const G=new T3.Group();add(G);const fin=solid3('final',tex);fin.visible=false;const blk=solid3('block',tex);blk.material.transparent=true;blk.material.polygonOffset=true;blk.material.polygonOffsetFactor=-1;const tp=tapes(),ln=K.tube(topPts,.025,0x2b2b2b),kerf=K.tube(topPts,.06,0x6b3f0f);G.add(fin,blk,ln,kerf,...tp);
-  st.update=u=>{const k=ph(u,.05,.66),f=ph(u,.72,.9),m=ph(u,0,.05)*(1-ph(u,.66,.72)),p=P3(...at(TOP,k));G.position.set((BX-p.x)*m,0,(BZ-p.z)*m);kerf.userData.show(k);bl.position.y=4.2+(k>0&&k<1?Math.sin(u*400)*.25:0);
-   blk.material.opacity=1-f;blk.visible=f<.99;fin.visible=f>0;[ln,kerf].forEach(o=>o.visible=f<.5);tp.forEach(t=>{t.material.opacity=1-f;t.visible=f<.99});fin.position.y=.02;return f>=1?'Two flat cuts make one 3D shape.':''};return st};
- SCN.done.build=()=>{const {st,tex,add}=setup({cam:[0,9,21],look:[0,1.6,0]});const G=new T3.Group();add(G);G.add(solid3('final',tex));SCN.done.dur=12;st.update=u=>{G.rotation.y=u*Math.PI*2;G.rotation.x=.25*Math.sin(u*Math.PI*2);G.position.y=1.2};return st};
+ const hegner=(add,BX,BZ)=>{const steel=K.mat(0xd7dbdf,{metalness:.8,roughness:.25}),blue=K.mat(0x3a5fb0,{roughness:.5}),red=K.mat(0xd2332a,{roughness:.55}),dark=K.mat(0x2a2a2a,{roughness:.7});
+  const tb=K.sh(new T3.Mesh(new T3.BoxGeometry(30,.3,22),K.mat(0x35332f,{roughness:.8})));tb.position.set(BX,-.13,BZ-3);add(tb);
+  const bl=new T3.Mesh(new T3.BoxGeometry(.06,10.4,.14),steel);bl.position.set(BX,5.2,BZ);add(bl);
+  const arm=K.sh(new T3.Mesh(new T3.BoxGeometry(.7,.7,15),blue));arm.position.set(BX,10.4,BZ-7.2);add(arm);const cl=K.sh(new T3.Mesh(new T3.BoxGeometry(.6,1,.6),dark));cl.position.set(BX,10,BZ);add(cl);
+  const body=K.sh(new T3.Mesh(new T3.BoxGeometry(3.6,10.6,3),red));body.position.set(BX,5.3,BZ-14.6);add(body);const box=K.sh(new T3.Mesh(new T3.BoxGeometry(2.6,3.2,1.6),dark));box.position.set(BX,12,BZ-14.2);add(box);
+  const gb=new T3.Mesh(new T3.BoxGeometry(1.3,1,.4),K.mat(0x1f9d3a));gb.position.set(BX,12.7,BZ-13.3);add(gb);const rb=new T3.Mesh(new T3.BoxGeometry(1.3,1,.4),K.mat(0xd2332a));rb.position.set(BX,11.4,BZ-13.3);add(rb);
+  const foot=K.sh(new T3.Mesh(new T3.BoxGeometry(.5,.25,3.2),K.mat(0x8d9399,{metalness:.5,roughness:.4})));add(foot);const rod=new T3.Mesh(new T3.CylinderGeometry(.12,.12,6,8),steel);add(rod);
+  return {bl,setFoot:h=>{foot.position.set(BX+1.1,h+.14,BZ-1.2);rod.position.set(BX+1.1,h+3.1,BZ-2.6)}}};
+ SCN.kit.build=()=>{const {st,tex,add}=setup({cam:[0,17,20],look:[0,.5,.5]});const b=add(solid3('block',tex));b.position.set(0,0,-4.5);
+  const ts=add(tplSide());ts.material.transparent=false;ts.geometry.rotateX(-Math.PI/2);ts.position.set(0,.02,1.2);const tf=add(tplFront());tf.material.transparent=false;tf.position.set(0,.02,5.6);
+  st.update=u=>{b.rotation.x=0;return ['Pine block','Side template: thin, with a nose','Front template: antlers and legs'][Math.min(2,Math.floor(u*3))]};return st};
+ SCN.traceSide.build=()=>{const {st,tex,add}=setup({cam:[2,17,16],look:[0,2.6,0]});const B=new T3.Group();add(B);B.add(solid3('block',tex));const ln=K.tube(dense(SIDE2.concat([SIDE2[0]])).map(sideP),.035,0x2b2b2b),tp=tplSide();B.add(ln,tp);const pc=add(pencil());pc.rotation.set(.5,0,-.45);const OUT=dense(SIDE2.concat([SIDE2[0]]));
+  st.update=u=>{const r=ph(u,.02,.12),a=ph(u,.13,.28),k=ph(u,.32,.82),off=ph(u,.86,1);pose(B,1-r);tp.position.z=W/2+.02+6*(1-a)+6*off;tp.material.opacity=Math.min(1,a*3)*(1-off);tp.visible=tp.material.opacity>.02;ln.userData.show(k);pc.visible=k>0&&k<1;
+   const p=OUT[Math.min(OUT.length-1,Math.floor(k*OUT.length))];B.updateMatrixWorld(true);pc.position.copy(B.localToWorld(sideP(p)))};return st};
+ SCN.traceFront.build=()=>{const {st,tex,add}=setup({cam:[3,17,17],look:[0,1.4,0]});const B=new T3.Group();add(B);B.add(solid3('block',tex));B.add(loop(SIDE2,sideP,.035,0x2b2b2b));const OUT=dense(FRONT2.concat([FRONT2[0]])),ln=K.tube(OUT.map(frontP),.035,0x2b2b2b),tp=tplFront();B.add(ln,tp);const pc=add(pencil());pc.rotation.set(.45,0,-.5);
+  st.update=u=>{const r=ph(u,.01,.1),a=ph(u,.11,.26),k=ph(u,.3,.82),off=ph(u,.87,1);pose(B,r);tp.position.y=H+.02+5*(1-a)+5*off;tp.material.opacity=Math.min(1,a*3)*(1-off);tp.visible=tp.material.opacity>.02;ln.userData.show(k);pc.visible=k>0&&k<1;
+   const p=OUT[Math.min(OUT.length-1,Math.floor(k*OUT.length))];B.updateMatrixWorld(true);pc.position.copy(B.localToWorld(frontP(p)))};return st};
+ SCN.marked.build=()=>{const {st,tex,add}=setup({cam:[0,13,20],look:[0,2.2,0]});const B=new T3.Group();add(B);B.add(solid3('block',tex),loop(SIDE2,sideP,.04,0x2b2b2b),loop(FRONT2,frontP,.04,0x2b2b2b));
+  st.update=u=>{const t=.5-.5*Math.cos(u*Math.PI*2);pose(B,t);B.rotation.y=.5*Math.sin(u*Math.PI*2)};return st};
+ const cutScene=(side)=>()=>{const {st,tex,add}=setup({cam:side?[9,19,21]:[4,20,19],look:[0,2.2,-1],wide:1.5});const BX=0,BZ=2.4,hg=hegner(add,BX,BZ);hg.setFoot(side?W:H);
+  const G=new T3.Group();add(G);const B=new T3.Group();G.add(B);pose(B,side?0:1);const R=side?SR:FR,SH=side?SSH:FSH,f3=side?sideP:frontP;
+  let ws=null,keep,blk=null,fin=null,tp=[];
+  if(side){ws=solid3('waste',tex,0xf6ecd4);keep=solid3('keep',tex);B.add(ws,keep,loop(FRONT2,frontP,.03,0x2b2b2b))}
+  else{fin=solid3('final',tex);blk=solid3('block',tex);blk.material.transparent=true;blk.material.polygonOffset=true;blk.material.polygonOffsetFactor=-1;tp=tapes();B.add(fin,blk,...tp)}
+  const ln=loop(side?SIDE2:FRONT2,f3,.025,0x2b2b2b),ks=kerfs(R,f3);B.add(ln,...ks);
+  st.update=u=>{const k=ph(u,.08,.68),f=ph(u,.74,.92),m=ph(u,0,.07)*(1-ph(u,.68,.74));B.updateMatrixWorld(true);G.position.set(0,0,0);G.updateMatrixWorld(true);const p=B.localToWorld(f3(where(R,SH,k)));G.position.set((BX-p.x)*m,0,(BZ-p.z)*m);
+   showRuns(ks,SH,k);hg.bl.position.y=5.2+(k>0&&k<1?Math.sin(u*520)*.3:0);
+   if(side){ws.position.y=-4.2*f;ws.material.opacity=1;return f>.9?'Keep every offcut. You need them next.':''}
+   blk.material.opacity=1-f;blk.visible=f<.99;[ln,...ks].forEach(o=>o.visible=f<.5);tp.forEach(t=>{t.material.opacity=1-f;t.visible=f<.99});return f>=1?'Two flat cuts make one 3D shape.':''};return st};
+ SCN.cutSide.build=cutScene(true);SCN.cutFront.build=cutScene(false);
+ SCN.tape.build=()=>{const {st,tex,add}=setup({cam:[5,14,21],look:[0,2.4,0]});const B=new T3.Group();add(B);const ws=solid3('waste',tex,0xf6ecd4);B.add(ws,solid3('keep',tex),loop(FRONT2,frontP,.03,0x2b2b2b),...kerfs(SR,sideP));const tp=tapes();tp.forEach(m=>B.add(m));
+  st.update=u=>{const d=1-ph(u,.04,.34),t=ph(u,.4,.7),r=ph(u,.76,.95);pose(B,r);ws.position.y=-4.2*d;tp.forEach((m,i)=>{const s=ph(t,i*.3,.7+i*.3);m.visible=s>.01;m.material.opacity=s})};return st};
+ SCN.done.build=()=>{const {st,tex,add}=setup({cam:[0,10,23],look:[0,6.6,0]});const G=new T3.Group();add(G);const f=solid3('final',tex);f.rotation.z=Math.PI/2;f.position.set(H/2,L/2,0);G.add(f);
+  st.update=u=>{G.rotation.y=u*Math.PI*2+.6};return st};
 }
-
 /* ---------- running it ---------- */
-const KEY='bsp-compound-cut';let st={i:0,done:[]};try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}st.i=Math.max(0,Math.min(STEPS.length-1,st.i|0));
+const KEY='bsp-compound-cut-2';let st={i:0,done:[],help:{}};try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}st.i=Math.max(0,Math.min(STEPS.length-1,st.i|0));st.help=st.help||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let scn=null,cur3=null;const GL=Stage3D.init($('gl'));
 function scnDraw(){const u=Math.max(0,Math.min(1,scn.u)),S=SCN[scn.name];if(cur3){const msg=cur3.update(u)||'';Stage3D.render(cur3);const c=S.cap,k=stageOf(u,c[2]);$('cap').innerHTML=`<b>${c[0]}</b>`+c[1].map((t,i)=>`<span class="${i===k?'on':''}">${t}</span>`).join('');$('hud').textContent=msg;$('hud').hidden=!msg}else $('svg').innerHTML=S.draw(u);$('tl').value=Math.round(u*1000);$('pp').textContent=scn.play?'Pause':'Play'}
 function scnTick(ts){if(!scn||!scn.play)return;const S=SCN[scn.name];if(scn.last!=null)scn.u+=(ts-scn.last)/1000/S.dur;scn.last=ts;if(scn.u>1+1.6/S.dur)scn.u=0;scnDraw();scn.raf=requestAnimationFrame(scnTick)}
 function scnPlay(on){if(!scn)return;scn.play=on;scn.last=null;cancelAnimationFrame(scn.raf);scnDraw();if(on)scn.raf=requestAnimationFrame(scnTick)}
+function helpSum(){const ks=Object.keys(st.help).filter(k=>st.help[k]>0).map(Number).sort((a,b)=>a-b),n=ks.reduce((a,k)=>a+st.help[k],0);
+ return `<div class="tip"><b>Times you asked for help: ${n}</b>${n?'<ul>'+ks.map(k=>`<li>Step ${k+1}, ${STEPS[k].t}: ${st.help[k]}</li>`).join('')+'</ul>':'You did the whole thing from the guide.'}<p style="margin:8px 0 0">Show this screen to your teacher.</p></div>`}
+function helpBtn(){const n=st.help[st.i]||0;$('help').textContent=n?`Asked for help: ${n}`:'I asked for help';$('help').classList.toggle('on',n>0)}
 function show(){const s=STEPS[st.i];if(scn){cancelAnimationFrame(scn.raf);scn=null}
  Stage3D.dispose(cur3);cur3=null;if(s.scene&&GL&&SCN[s.scene].build){try{cur3=SCN[s.scene].build()}catch(e){cur3=null}}$('gl').hidden=!cur3;$('cap').hidden=!cur3;$('hud').hidden=true;
- $('svg').style.display=s.scene&&!cur3?'':'none';$('pic').hidden=!s.pic;$('pics').hidden=!s.pics;$('scrub').hidden=!s.scene;
+ $('svg').style.display=s.scene&&!cur3?'':'none';$('pic').hidden=!s.pic;$('scrub').hidden=!s.scene;
  if(s.pic){$('pic').src=IMG[s.pic];$('pic').alt=s.t}
- if(s.pics)$('pics').innerHTML=s.pics.map(p=>`<figure><img src="${IMG[p[0]]}" alt=""><figcaption>${p[1]}</figcaption></figure>`).join('');
  if(s.scene){scn={name:s.scene,u:0};if(matchMedia('(prefers-reduced-motion:reduce)').matches){scn.u=1;scnPlay(false)}else scnPlay(true)}
- $('body').innerHTML=`<p class="kicker">Step ${st.i+1} of ${STEPS.length}</p><h2>${s.t}</h2>${s.tools.length?`<div class="tools">${s.tools.map(k=>`<span class="tool"><i style="background:${T[k][1]}"></i>${T[k][0]}</span>`).join('')}</div>`:''}${s.text}${s.safe?`<div class="safe"><b>Safety: ${s.safe[0]}</b>${s.safe[1]}</div>`:''}${s.tip?`<div class="tip"><b>${s.tip[0]}</b>${s.tip[1]}</div>`:''}`;$('body').scrollTop=0;
+ $('body').innerHTML=`<p class="kicker">Step ${st.i+1} of ${STEPS.length}</p><h2>${s.t}</h2>${s.tools.length?`<div class="tools">${s.tools.map(k=>`<span class="tool"><i style="background:${T[k][1]}"></i>${T[k][0]}</span>`).join('')}</div>`:''}${s.text}${s.safe?`<div class="safe"><b>Safety: ${s.safe[0]}</b><div>${s.safe[1]}</div></div>`:''}${s.tip?`<div class="tip"><b>${s.tip[0]}</b><div>${s.tip[1]}</div></div>`:''}`;$('body').scrollTop=0;
+ if($('helpsum'))$('helpsum').innerHTML=helpSum();helpBtn();
  $('back').disabled=st.i===0;$('next').textContent=st.i===STEPS.length-1?'Finished':'Done, next step';
  $('prog').innerHTML=STEPS.map((_,k)=>`<i class="${k===st.i?'c':st.done.includes(k)?'d':''}"></i>`).join('');$('jump').value=st.i}
 function go(i){st.i=Math.max(0,Math.min(STEPS.length-1,i));save();show()}
 $('jump').innerHTML=STEPS.map((s,k)=>`<option value="${k}">${k+1}. ${s.t}</option>`).join('');$('jump').onchange=e=>go(+e.target.value);
 $('next').onclick=()=>{if(!st.done.includes(st.i))st.done.push(st.i);go(st.i+1)};$('back').onclick=()=>go(st.i-1);
+$('help').onclick=()=>{st.help[st.i]=(st.help[st.i]||0)+1;save();helpBtn();if($('helpsum'))$('helpsum').innerHTML=helpSum()};
 $('pp').onclick=()=>{if(scn){if(!scn.play&&scn.u>=1)scn.u=0;scnPlay(!scn.play)}};$('rw').onclick=()=>{if(scn){scn.u=0;scnPlay(true)}};$('tl').oninput=()=>{if(scn){const v=$('tl').value/1000;scnPlay(false);scn.u=v;scnDraw()}};
 addEventListener('resize',()=>{if(scn)scnDraw()});
-show();window.__c={go,SCN,STEPS};
+show();window.__c={go,SCN,STEPS,st};
 </script>
 </body></html>

@@ -1,6 +1,6 @@
 // Offline copy of the Year 12 menu. The page is always fetched fresh when there is internet, so new workbooks appear.
-const CACHE = 'dt-year-12-17ff0d17da2b';
-const FILES = ["../book-kit/icons/alevel-revision-192.png", "../book-kit/icons/drawing-to-svg-192.png", "../book-kit/icons/grooved-pine-192.png", "../book-kit/icons/heic-to-jpeg-192.png", "../book-kit/icons/nea-alevel-192.png", "../fonts/files/lexend-latin-wght-normal.woff2", "../fonts/lexend.css", "../site.css?v=2c9def2f21", "./", "app.webmanifest", "icon-180.png", "icon-192.png", "index.html"];
+const CACHE = 'dt-year-12-8a1282ac0aa5';
+const FILES = ["../book-kit/icons/alevel-revision-192.png", "../book-kit/icons/compound-cut-192.png", "../book-kit/icons/drawing-to-svg-192.png", "../book-kit/icons/grooved-pine-192.png", "../book-kit/icons/heic-to-jpeg-192.png", "../book-kit/icons/nea-alevel-192.png", "../book-kit/icons/thermoform-bauble-192.png", "../fonts/files/lexend-latin-wght-normal.woff2", "../fonts/lexend.css", "../site.css?v=2c9def2f21", "./", "app.webmanifest", "icon-180.png", "icon-192.png", "index.html"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FILES.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('dt-year-12-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

@@ -50,14 +50,14 @@ ONE_OFFS = [
       '20 minutes: sketch the design on the page, then say where each smart material goes, what sets it off and what it does.',
       'Homework: a 4-mark question on why a smart material beats a normal one.',
       'Students save the page as a PDF and hand it in on Showbie. Nothing is sent from the page.']),
-    ('compound-cut', 'Cutting a 3D shape from two templates', 'Year 10 · workshop skills', 'One or two lessons',
+    ('compound-cut', 'Reindeer: cutting a 3D shape on the Hegner', 'Year 10 and Year 12 · workshop skills', 'One or two lessons',
      'A step-by-step for cutting one 3D shape from a pine block using a side template and a top template: trace both, cut the side shape, tape the offcut back on, cut the top shape, then sand. Scrubbable animations show each stage, with your photos of the tenon saw, coping saw and Hegner.',
      ['Students open it from the Year 10 app, or from the link on this page.',
       'Twelve steps. Straight lines use the tenon saw, curves use the coping saw or the Hegner, and the guide asks for a mixture of hand and machine.',
       'The drawn shape is a simplified version of the real templates. It shows the method, not the exact outline.',
       'The Hegner step says only when your teacher says, with goggles, hair tied back and one person at the machine. Change the wording if your rules differ.',
       'Nothing is collected. It only remembers which step the student is on.']),
-    ('thermoform-bauble', 'Thermoforming a Christmas bauble', 'Year 10 · material properties: thermoplastics', 'One lesson',
+    ('thermoform-bauble', 'Thermoforming a Christmas bauble', 'Year 10 and Year 12 · thermoplastics', 'One lesson',
      'Students warm a flat 3D-printed disc with a hair dryer until it is soft, press it in the two-part mould to make half a bauble, then decorate it. Eight steps with scrubbable animations, a short explanation of thermoplastics and thermosetting plastics, and a four-question quick check.',
      ['Students open it from the Year 10 app, or from the link on this page.',
       'The guide assumes the discs are printed in PLA. Students heat them with a hair dryer, holding the disc by its tab.',
@@ -115,7 +115,7 @@ YEARS = {
     9: ['tin-can-lamp'],
     10: GCSE_BOOKS + ['nea-practice', 'smart-materials-challenge', 'compound-cut', 'thermoform-bauble', ('page', 'christmas-cards', 'Christmas mechanism cards', 'Animated build instructions')],
     11: ['gcse-revision'] + GCSE_BOOKS,
-    12: ['grooved-pine', 'nea-alevel', 'alevel-revision'],
+    12: ['compound-cut', 'thermoform-bauble', 'grooved-pine', 'nea-alevel', 'alevel-revision'],
     13: ['alevel-revision', 'critical-path', 'nea-alevel'],
 }
 def year_titles(items):
@@ -261,7 +261,7 @@ STAGE_APPS = [
         ('Year 10 lessons', 'Single lessons and making tasks.', ['smart-materials-challenge', 'compound-cut', 'thermoform-bauble', ('page', 'christmas-cards', 'Christmas mechanism cards', 'Animated build instructions')])]),
     ('ks5', 'Key Stage 5', 'KS5', 'A level · Edexcel 9DT0', '#c79a1e', '#14284b', [
         ('Revision', 'Everything for the written paper in one app.', ['alevel-revision']),
-        ('Year 12', '', ['grooved-pine']),
+        ('Year 12', '', ['grooved-pine', 'compound-cut', 'thermoform-bauble']),
         ('Year 13', '', ['critical-path']),
         ('NEA', '', ['nea-alevel'])]),
     ('tools', 'Tools', 'Tools', 'Small apps for your iPad', '#22355a', '#ffffff', [

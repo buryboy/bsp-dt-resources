@@ -7,6 +7,7 @@ b64 = lambda fn: base64.b64encode((fd / fn).read_bytes()).decode()
 t = t.replace('/*FONTS*/', "@font-face{font-family:'Lexend';font-weight:100 900;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}@font-face{font-family:'Patrick Hand';font-weight:400;font-style:normal;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}" % (b64('lexend-latin-wght-normal.woff2'), b64('patrick-hand-latin-400-normal.woff2')))
 t = t.replace('/*KIT3D*/', (ROOT / 'book-kit' / 'stage3d.js').read_text())
 t = t.replace('/*IMGS*/{}', (HERE / 'imgs.json').read_text())
+t = t.replace('/*REIN*/{}', (HERE / 'reindeer.json').read_text())
 t = t.replace('</title>', '</title>\n<link rel="manifest" href="app.webmanifest">\n<link rel="apple-touch-icon" href="../../book-kit/icons/%s-180.png">\n<meta name="theme-color" content="#22262b">' % NAME, 1)
 k = t.rindex('</body>')
 t = t[:k] + "<script>if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>\n<script src=\"../../book-kit/updater.js\"></script>\n" + t[k:]

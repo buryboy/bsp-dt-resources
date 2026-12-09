@@ -1,5 +1,5 @@
 // Offline cache for the smart materials design challenge. Bump CACHE when index.html changes.
-const CACHE = 'ipad-compound-cut-70490b1745bb';
+const CACHE = 'ipad-compound-cut-33ad66cc41a5';
 const FILES = [
  "./",
  "app.webmanifest",

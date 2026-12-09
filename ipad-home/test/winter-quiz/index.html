@@ -125,12 +125,13 @@ body.critical .flash{animation:strobe 1s infinite}
 .pblk{width:100%;border-radius:18px 18px 0 0;display:grid;place-items:start center;padding-top:2vh;font-family:Audiowide;font-size:clamp(50px,7vw,130px);transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.3,1.3,.5,1);border:3px solid;border-bottom:0}
 .pblk span{color:#fff;text-shadow:0 0 16px currentColor}
 .pstep.on .pname{opacity:1;transform:none}.pstep.on .ppts{opacity:1}.pstep.on .pblk{transform:none}
-.p1 .pblk{height:58%;background:linear-gradient(rgba(255,225,77,.55),rgba(255,225,77,.12));border-color:#ffe14d;box-shadow:0 0 40px #ffe14d}
-.p2 .pblk{height:42%;background:linear-gradient(rgba(25,240,255,.45),rgba(25,240,255,.1));border-color:#19f0ff;box-shadow:0 0 30px #19f0ff}
-.p3 .pblk{height:30%;background:linear-gradient(rgba(255,43,214,.45),rgba(255,43,214,.1));border-color:#ff2bd6;box-shadow:0 0 30px #ff2bd6}
+.p1 .pblk{height:58%;background:linear-gradient(rgba(255,225,77,.55),rgba(255,225,77,.12)),#140630;border-color:#ffe14d;box-shadow:0 0 40px #ffe14d}
+.p2 .pblk{height:42%;background:linear-gradient(rgba(25,240,255,.45),rgba(25,240,255,.1)),#140630;border-color:#19f0ff;box-shadow:0 0 30px #19f0ff}
+.p3 .pblk{height:30%;background:linear-gradient(rgba(255,43,214,.45),rgba(255,43,214,.1)),#140630;border-color:#ff2bd6;box-shadow:0 0 30px #ff2bd6}
 .pmine{font-weight:800;font-size:clamp(20px,2.2vw,40px);background:rgba(20,6,48,.85);border:2px solid var(--pink);box-shadow:0 0 22px var(--pink);border-radius:16px;padding:1.4vh 2vw;text-align:center}
 .pmine b{color:var(--gold)}
 .cf{position:fixed;inset:0;pointer-events:none;z-index:8}
+.fw{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges}
 @media(prefers-reduced-motion:reduce){.pod-title.shake{animation:none}.pname,.pblk{transition:none}}
 .lb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2vh 1.6vw;width:min(1400px,94vw)}
 .lbr{display:flex;align-items:center;gap:1.2vw;background:rgba(25,240,255,.06);border:2px solid var(--m,rgba(25,240,255,.5));box-shadow:0 0 14px color-mix(in srgb,var(--m,#19f0ff) 45%,transparent);border-radius:14px;padding:1.2vh 1.4vw;font-family:Audiowide;font-size:clamp(20px,2.2vw,40px);animation:lbin .5s both}
@@ -172,7 +173,8 @@ let T = {intro:Z.intro, play:Z.play, gap:Z.gap};
 let start = HOST_START ? null : Date.parse(Z.startAt);
 if (mode === 'trial') start = Math.ceil((Date.now()+20000)/1000)*1000;
 if (mode === 'quick') { T = {intro:10, play:45, gap:12}; start = Date.now()+6000; }
-const local = mode === 'trial' || mode === 'quick';
+if (Z.demo) { T = {intro:Z.intro, play:Z.play, gap:Z.gap}; start = Date.now() - (T.intro + ROUNDS.length*(T.play+T.gap))*1000 + 800; }
+const local = mode === 'trial' || mode === 'quick' || Z.demo;
 const keyFor = () => 'bspwq:' + Z.id + ':' + (mode || (HOST_START ? start : Z.startAt));
 
 /* ---- seeded shuffle so every room sees the same A–D order ---- */
@@ -193,6 +195,7 @@ function loadState(){
   if (!S.cls) S.cls = cls;
 }
 loadState();
+if (Z.demo) S.cls = '9B';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 const answers = r => (S.ans[r] = S.ans[r] || Array(9).fill(null));
 
@@ -249,7 +252,7 @@ async function flush(){
 }
 setInterval(flush, 8000);
 function closeRound(r){ // time's up: anything unanswered counts as wrong
-  if (S.sent[r]) return;
+  if (S.sent[r] || Z.demo) return;
   const a = answers(r); for (let i=0;i<9;i++) if (a[i] === null) a[i] = -1;
   S.sent[r] = 'queued'; save(); flush();
 }
@@ -354,6 +357,8 @@ function buildPodium(){
   loadPodium();
 }
 async function loadPodium(){
+  if (Z.demo) { const t = [61,58,58,54,51,49,47,44,40,37,33,29]; pRows = ['11B','9B','12','8C','7A','10A','13','9C','8A','7C','10B','11A'].map((c,i)=>({cls:c,t:t[i]}));
+    let place = 0, prev = null; pRows.forEach((x,i) => { if (x.t !== prev) place = i+1; prev = x.t; x.place = place; }); return; }
   if (pFetching) return; pFetching = true;
   try { const r = await fetch(API+'?action=board',{cache:'no-store'}); const j = await r.json(); if (j.ok) {
     let place = 0, prev = null; j.rows.forEach((x,i) => { if (x.t !== prev) place = i+1; prev = x.t; x.place = place; });
@@ -379,12 +384,15 @@ function podiumTick(e){
   if (st === 1) { title.textContent = 'In third place…'; if (fresh) tone([523,659,784],.13); }
   if (st === 2) { title.textContent = 'In second place…'; if (fresh) tone([587,740,880],.13); }
   if (st === 3) { title.textContent = 'And the winner is…'; title.classList.add('shake'); if (fresh) drum(5); }
-  if (st >= 4) { title.classList.remove('shake'); title.textContent = places.length ? 'Winter Quiz champions!' : 'Results'; if (fresh && st === 4) { tone([523,659,784,1047,1319],.13); confetti(); } }
+  if (st >= 4) { title.classList.remove('shake'); title.textContent = places.length ? 'Winter Quiz champions!' : 'Results'; if (fresh && st === 4) { tone([523,659,784,1047,1319],.13); confetti(); } fireworks(); }
   if (st >= 5) {
     const me = (S.cls||'').toUpperCase(), mine = pRows && pRows.find(x => x.cls === me), m = document.getElementById('pmine');
     m.classList.remove('hide');
     m.innerHTML = mine ? `<b>${esc(mine.cls)}</b> finished <b>${mine.place}${ord(mine.place)}</b> out of ${pRows.length} with <b>${mine.t}</b> points. Well played!`
       : (pRows ? `${pRows.length} classrooms took part. Well played, everyone!` : 'Results server not reachable. Well played, everyone!');
+    if (Z.demo && !document.getElementById('replay')) { const b = document.createElement('button'); b.id = 'replay'; b.className = 'btn'; b.textContent = 'Replay'; b.style.marginTop = '1vh';
+      b.onclick = () => { document.querySelectorAll('.cf,.fw').forEach(c => c.remove()); cancelAnimationFrame(fwRaf); cancelAnimationFrame(cfRaf); start = Date.now() - (T.intro + NR*(T.play+T.gap))*1000 + 800; view = ''; render(true); };
+      m.after(b); }
   }
   if (!pRows && st >= 1) title.textContent = 'Waiting for results…';
 }
@@ -392,13 +400,42 @@ const ord = n => (n%100>=11 && n%100<=13) ? 'th' : ({1:'st',2:'nd',3:'rd'}[n%10]
 function drum(sec){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const n = Math.floor(sec*18);
   for (let i=0;i<n;i++){ const b=ac.createBuffer(1,ac.sampleRate*.05,ac.sampleRate), ch=b.getChannelData(0); for(let j=0;j<ch.length;j++) ch[j]=(Math.random()*2-1)*(1-j/ch.length);
     const src=ac.createBufferSource(), g=ac.createGain(); src.buffer=b; g.gain.value=.1+.25*i/n; src.connect(g).connect(ac.destination); src.start(ac.currentTime+i/18); } }catch(e){} }
+/* ---- pixel fireworks behind the podium (drawn at low resolution, scaled up crisp) ---- */
+let fwRaf = null;
+function fireworks(){
+  if (document.querySelector('.fw')) return;
+  const PX = 6, cv = document.createElement('canvas'); cv.className = 'fw';
+  document.querySelector('.sky').after(cv);
+  const cx = cv.getContext('2d'); let W, H;
+  const size = () => { W = cv.width = Math.ceil(innerWidth/PX); H = cv.height = Math.ceil(innerHeight/PX); };
+  size(); addEventListener('resize', size);
+  const cols = ['#ffe14d','#ff2bd6','#19f0ff','#2bff88','#ffffff','#ff8a3d'];
+  const rockets = [], sparks = []; let next = 0;
+  function pop(){ try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)(); const b=ac.createBuffer(1,ac.sampleRate*.25,ac.sampleRate), ch=b.getChannelData(0);
+    for(let j=0;j<ch.length;j++) ch[j]=(Math.random()*2-1)*Math.pow(1-j/ch.length,3); const s=ac.createBufferSource(), g=ac.createGain(); s.buffer=b; g.gain.value=.04; s.connect(g).connect(ac.destination); s.start(); }catch(e){} }
+  (function step(t){
+    if (!document.body.contains(cv)) return;
+    if (t > next) { rockets.push({x: W*(.1+Math.random()*.8), y: H, vy: -(H/80)*(.85+Math.random()*.25), c: cols[Math.floor(Math.random()*cols.length)], fuse: H*(.12+Math.random()*.22)}); next = t + 1300 + Math.random()*1200; }
+    cx.fillStyle = 'rgba(13,2,33,.22)'; cx.globalCompositeOperation = 'destination-out'; cx.fillRect(0,0,W,H); cx.globalCompositeOperation = 'source-over';
+    for (let i = rockets.length-1; i >= 0; i--) { const r = rockets[i]; r.y += r.vy; r.vy *= .985;
+      cx.fillStyle = '#fff'; cx.fillRect(Math.round(r.x), Math.round(r.y), 2, 3);
+      if (r.y <= r.fuse || r.vy > -.3) { rockets.splice(i,1); pop();
+        const n = 26 + Math.floor(Math.random()*10), sp = .55 + Math.random()*.35, c2 = cols[Math.floor(Math.random()*cols.length)];
+        for (let k = 0; k < n; k++) { const a = k/n*Math.PI*2; sparks.push({x:r.x, y:r.y, vx:Math.cos(a)*sp*(.6+Math.random()*.5), vy:Math.sin(a)*sp*(.6+Math.random()*.5), life:70+Math.random()*30, c: k%3 ? r.c : c2}); } } }
+    for (let i = sparks.length-1; i >= 0; i--) { const s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy += .012; s.vx *= .98; s.life--;
+      if (s.life <= 0) { sparks.splice(i,1); continue; }
+      cx.globalAlpha = Math.min(.8, s.life/40); cx.fillStyle = s.c; cx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2); }
+    cx.globalAlpha = 1;
+    fwRaf = requestAnimationFrame(step);
+  })(0);
+}
+
 let cfRaf = null;
 function confetti(){
   const cv = document.createElement('canvas'); cv.className = 'cf'; document.body.appendChild(cv); const cx = cv.getContext('2d');
   cv.width = innerWidth; cv.height = innerHeight;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cols = ['#ffe14d','#ff2bd6','#2bff88','#19f0ff','#fff'];
-  const bits = Array.from({length:240}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.6, w:6+Math.random()*8, h:10+Math.random()*10, vy:2+Math.random()*4, vx:-2+Math.random()*4, a:Math.random()*6, va:-.2+Math.random()*.4, c:cols[Math.floor(Math.random()*cols.length)]}));
+  const bits = Array.from({length:130}, () => ({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*.6, w:6+Math.random()*8, h:10+Math.random()*10, vy:2+Math.random()*4, vx:-2+Math.random()*4, a:Math.random()*6, va:-.2+Math.random()*.4, c:cols[Math.floor(Math.random()*cols.length)]}));
   cancelAnimationFrame(cfRaf);
   (function step(){ cx.clearRect(0,0,cv.width,cv.height);
     for (const b of bits) { b.y += b.vy; b.x += b.vx; b.a += b.va; if (b.y > cv.height+20) { b.y = -20; b.x = Math.random()*cv.width; }

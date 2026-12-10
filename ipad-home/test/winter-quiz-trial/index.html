@@ -141,6 +141,10 @@ body.critical .flash{animation:strobe 1s infinite}
 .lbr.me{background:rgba(255,43,214,.22);border-color:var(--pink);box-shadow:0 0 22px var(--pink)}
 @keyframes lbin{from{transform:translateY(20px);opacity:0}}
 @media(max-width:820px){.lb{grid-template-columns:1fr}}
+.groups{display:grid;gap:1.4vh;width:min(1100px,94vw)}
+.grow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw}
+.gbtn{font:400 clamp(24px,3vw,52px) Audiowide;color:#fff;background:rgba(25,240,255,.08);border:2px solid var(--cyan);border-radius:14px;padding:1.1vh 1vw;box-shadow:0 0 12px rgba(25,240,255,.4);text-shadow:0 0 10px var(--cyan);min-height:48px}
+.gbtn:hover,.gbtn:focus-visible{background:var(--pink);border-color:var(--pink);box-shadow:0 0 24px var(--pink)}
 .foot{color:var(--mute);font-size:14px;font-weight:700}
 .net{position:fixed;right:12px;bottom:10px;z-index:7;font-size:13px;font-weight:800;color:var(--mute);background:rgba(0,0,0,.5);padding:4px 10px;border-radius:10px}
 .cflash{animation:cflash .5s}
@@ -253,8 +257,9 @@ async function flush(){
 setInterval(flush, 8000);
 function closeRound(r){ // time's up: anything unanswered counts as wrong
   if (S.sent[r] || Z.demo) return;
+  if (!(S.seen && S.seen[r])) { S.sent[r] = 'missed'; save(); return; } // joined after this round: don't send a zero over another device's score
   const a = answers(r); for (let i=0;i<9;i++) if (a[i] === null) a[i] = -1;
-  S.sent[r] = 'queued'; save(); flush();
+  S.sent[r] = local ? 'local' : 'queued'; save(); flush();
 }
 
 /* ---- views ---- */
@@ -262,6 +267,7 @@ let view = '', openQ = null, lastTick = -1;
 function render(force){
   const p = phaseAt(now());
   if (p.k === 'play' || p.k === 'break' || p.k === 'final') for (let r = 0; r < (p.k==='final'?NR:p.r); r++) if (S.cls) closeRound(r);
+  if (p.k === 'play' && S.cls) { S.seen = S.seen || {}; if (!S.seen[p.r]) { S.seen[p.r] = 1; save(); } }
   if (p.k === 'break' && S.cls) closeRound(p.r);
   const key = p.k + (p.r ?? '') + (p.wait ? 'w' : '') + (S.cls ? '1' : '0');
   if (key !== view || force) { view = key; openQ = null; build(p); }
@@ -286,8 +292,7 @@ function build(p){
       <p>Playing as <b style="color:#fff">${esc(S.cls)}</b>. Every classroom in school starts at the same moment.</p>
       ${p.wait ? `<div class="big" style="font-size:clamp(40px,6vw,110px)">Get ready…</div><p>Waiting for the host to start. The quiz will begin automatically.</p>`
         : `<div class="big" id="cd">${fmt(p.left)}</div><p>until the quiz begins</p>`}
-      <button class="btn ghost" id="chg">Change class</button>
-      ${!p.wait && !Z.showBoard && p.left > 3600 && !mode ? `<p class="foot">Want to try it first? <a href="#quick" style="color:var(--gold)" id="qk">Run a quick practice</a></p>` : ''}
+      <button class="btn ghost" id="chg">Change tutor group</button>
     </div>`;
     document.getElementById('chg').onclick = () => { S.cls=''; save(); render(true); };
     return;
@@ -462,16 +467,24 @@ async function loadBoard(){
 
 function joinScreen(p){
   const late = p.k === 'play' || p.k === 'break';
+  const intro = late ? 'The quiz has already started. Join now and jump straight into the current round.'
+    : (Z.groups ? 'Tap your tutor group. Every classroom in school plays at the same time.' : 'Type your class to join. Every classroom in school plays at the same time.');
+  const pick = Z.groups
+    ? `<div class="groups">${Z.groups.map(row => `<div class="grow">${row.map(g => `<button class="gbtn" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>`).join('')}</div>`
+    : `<form class="join" id="jf"><input id="ci" maxlength="10" placeholder="e.g. 9B" autocomplete="off" aria-label="Class"><button class="btn">Join</button></form>`;
   return `<div class="frame screen"><div class="bulbs"></div>
-    <h1 class="disp">${esc(Z.title)}</h1>
-    <p>${late ? 'The quiz has already started — join now and jump straight into the current round.' : 'Type your class to join. Every classroom in school plays at the same time.'}</p>
-    <form class="join" id="jf"><input id="ci" maxlength="10" placeholder="e.g. 9B" autocomplete="off" aria-label="Class"><button class="btn">Join</button></form>
-    <p class="foot">Only your class name and scores are sent. Nothing about students.</p>
+    <h1 class="disp" style="font-size:clamp(36px,5vw,90px)">${esc(Z.title)}</h1>
+    <p>${intro}</p>
+    ${pick}
+    <p class="foot">Only your tutor group's name and scores are sent. Nothing about students.</p>
   </div>`;
 }
 function bindJoin(){
-  const f = document.getElementById('jf'), ci = document.getElementById('ci'); ci.focus();
-  f.onsubmit = e => { e.preventDefault(); const v = ci.value.toUpperCase().replace(/[^A-Z0-9 \-]/g,'').trim(); if (!v) { ci.focus(); return; } S.cls = v; save(); tone([523,784],.1); render(true); };
+  const join = v => { if (!v) return; S.cls = v; save(); tone([523,784],.1); render(true); };
+  document.querySelectorAll('.gbtn').forEach(b => b.onclick = () => join(b.dataset.g));
+  const f = document.getElementById('jf'); if (!f) return;
+  const ci = document.getElementById('ci'); ci.focus();
+  f.onsubmit = e => { e.preventDefault(); join(ci.value.toUpperCase().replace(/[^A-Z0-9]/g,'')); };
 }
 
 function paintBoard(r){

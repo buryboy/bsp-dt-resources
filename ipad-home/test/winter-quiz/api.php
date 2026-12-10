@@ -10,7 +10,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 $dir  = __DIR__ . '/data';
-$file = $dir . '/results.json';
+$file = $dir . '/results-2026-12-11.json'; // fresh file for the day: earlier test scores are not carried over
 if (!is_dir($dir)) { @mkdir($dir, 0750, true); }
 if (!file_exists($dir . '/.htaccess')) { @file_put_contents($dir . '/.htaccess', "Require all denied\nDeny from all\n"); }
 
@@ -57,7 +57,7 @@ if ($action === 'start' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 if ($action === 'submit' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $in = json_decode(file_get_contents('php://input'), true);
   if (!is_array($in)) out(['ok' => false, 'error' => 'bad json'], 400);
-  $cls = strtoupper(preg_replace('/[^A-Za-z0-9 \-]/', '', (string) ($in['cls'] ?? '')));
+  $cls = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($in['cls'] ?? '')));
   $cls = trim(substr($cls, 0, 12));
   $round = (int) ($in['round'] ?? 0);
   $marks = $in['marks'] ?? [];
@@ -68,6 +68,7 @@ if ($action === 'submit' && $_SERVER['REQUEST_METHOD'] === 'POST') {
   $bonus = $correct === 9 ? 3 : 0;
   with_data($file, function ($d) use ($cls, $round, $marks, $correct, $bonus) {
     if (!isset($d[$cls]) && count($d) >= 200) return ['data' => $d];
+    if (isset($d[$cls][$round]) && ($d[$cls][$round]['c'] ?? 0) > $correct) return ['data' => $d]; // keep the better score if a room sends twice
     $d[$cls][$round] = ['c' => $correct, 'b' => $bonus, 's' => $correct + $bonus, 'm' => $marks, 'at' => time()];
     return ['data' => $d, 'write' => true];
   });
